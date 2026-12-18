@@ -4,7 +4,7 @@
 
 ## Resumen
 
-La primera versión (MVP) controla cinco cosas, 100 % en línea: locales, productos, stock, ventas y clientes. Son 56 requerimientos funcionales. Otros 16 quedan para fases posteriores, incluida la facturación electrónica.
+La primera versión (MVP) controla cinco cosas, 100 % en línea: locales, productos, stock, ventas y clientes. Son 56 requerimientos funcionales. Otros 17 quedan para fases posteriores, incluida la facturación electrónica.
 
 Tres decisiones marcan el producto:
 
@@ -173,14 +173,15 @@ Los permisos de un rol rigen en los locales asignados a cada empleado. Los roles
 | RF-67 | Plataforma | Medir el uso de cada negocio en el panel del administrador: última actividad y ventas registradas por semana | Permite saber qué negocios usan la app y comprobar la meta de uso del piloto |
 | RF-68 | Stock | Enviar alertas por correo electrónico de stock bajo y de productos próximos a vencer | Complementa los avisos dentro de la app |
 | RF-69 | Cuenta | Administrar varios negocios con distinto RUC desde una misma cuenta | Dueños con más de un negocio; cada uno mantiene sus datos separados |
+| RF-70 | Cuenta | Permitir que el dueño recupere su acceso con un enlace enviado a su correo registrado | Hoy el dueño solo recupera su acceso por soporte; se implementa si en el piloto eso resulta un problema, sobre todo en negocios de una sola persona; usa el mismo enlace de recuperación del MVP (1 hora y un solo uso) |
 
 ### Fase 3: escalar
 
 | ID | Módulo | La app debe permitir | Razón |
 | --- | --- | --- | --- |
-| RF-70 | Ventas | Publicar un catálogo en línea con pedidos por WhatsApp | Evita vender en redes lo que ya no hay |
-| RF-71 | Stock | Sugerir cuánto reponer según las ventas | Requiere varios meses de historial |
-| RF-72 | Integración | Conectarse con sistemas contables y tiendas en línea | Reduce la doble digitación |
+| RF-71 | Ventas | Publicar un catálogo en línea con pedidos por WhatsApp | Evita vender en redes lo que ya no hay |
+| RF-72 | Stock | Sugerir cuánto reponer según las ventas | Requiere varios meses de historial |
+| RF-73 | Integración | Conectarse con sistemas contables y tiendas en línea | Reduce la doble digitación |
 
 ## Reglas de negocio
 
