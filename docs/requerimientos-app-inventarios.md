@@ -141,7 +141,7 @@ Los permisos de un rol rigen en los locales asignados a cada empleado. Los roles
 | RF-40 | Base | Entregar el negocio con datos precargados y sugerencias para empezar | Los datos del alta (RUC, razón social, régimen, dirección y un primer local con el nombre del negocio) ya vienen cargados; al elegir el tipo de negocio (RF-39) se sugieren las categorías típicas de ese tipo que el dueño acepta, edita o descarta; vienen disponibles las unidades de medida comunes (unidad, kg, libra, litro, caja y docena), la tarifa de IVA vigente y las formas de pago de la plataforma; ninguna sugerencia crea productos, stock ni movimientos en el kárdex |
 | RF-41 | Base | Guiar el primer uso con un recorrido corto | Muestra tres pasos (agregar un producto, registrar una venta y ver el stock); se puede saltar y volver a abrir; no guarda datos de ejemplo en el kárdex |
 | RF-42 | Base | Registrar quién hizo cada acción sensible | El dueño puede filtrar por usuario, local y fecha |
-| RF-43 | Base | Guardar cada operación en la nube al instante y ver los mismos datos en todos los dispositivos | Si la conexión se corta al guardar, la app avisa, conserva lo digitado y no duplica la venta al reintentar |
+| RF-43 | Base | Guardar cada operación en la nube al instante y ver los mismos datos en todos los dispositivos | Si la conexión se corta al guardar, la app avisa, conserva lo digitado y no duplica la venta al reintentar, porque cada operación lleva un identificador único generado en el dispositivo |
 | RF-44 | Base | Descargar toda la información y desactivar la cuenta | El dueño lo hace desde la app, sin pedir soporte; la cuenta se inactiva y sus datos se conservan, sin borrado real |
 | RF-45 | Base | Iniciar sesión y aceptar los términos y la política de privacidad | No existe registro libre: el administrador registra al dueño (RF-53) y el dueño registra a sus empleados (RF-03); en el primer ingreso se cambia la contraseña temporal y se aceptan los términos; queda guardada la fecha y la versión de los términos aceptados |
 | RF-46 | Base | Recuperar el acceso a la cuenta | El empleado que pierde su contraseña puede recuperarla de tres maneras: con un enlace enviado a su correo (RF-52), pidiéndosela al dueño (RF-11) o mediante una solicitud de soporte al administrador de la plataforma; el dueño solo la recupera por soporte; en soporte se verifica la identidad antes de actuar (RF-58) y se asigna una contraseña temporal que debe cambiarse en el siguiente ingreso; el administrador la recupera por correo (RF-57) |
@@ -221,7 +221,7 @@ flowchart LR
 2. **Costo promedio ponderado.** Es el método inicial porque es fácil de explicar y la NIIF para PYMES lo acepta. Ejemplo: 10 unidades a USD 2 más 10 a USD 3 dan un costo de USD 2,50. El costo se lleva por producto o variante y es único para todo el negocio: los lotes solo controlan la caducidad y el orden de salida, no el costo.
 3. **Utilidad congelada.** Cada venta guarda el precio y el costo de ese momento; un cambio posterior no altera ventas pasadas.
 4. **Stock insuficiente.** La app avisa y no permite vender más de lo que hay en el local. El stock nunca queda en negativo; si el stock registrado no coincide con la realidad, se corrige con una entrada o un conteo físico.
-5. **Ajuste por conteo.** Las ventas hechas durante el conteo se descuentan de la comparación para no crear diferencias falsas.
+5. **Ajuste por conteo.** Cada conteo guarda una hora de corte: se compara lo contado con lo que el kárdex registraba a esa hora, y las ventas hechas durante el conteo no crean diferencias falsas.
 6. **Precio bajo el costo.** La app avisa antes de confirmar la venta.
 7. **Inactivación, nunca eliminación real.** Ninguna información se borra de verdad (productos, categorías, locales, empleados, ventas ni cuentas): se inactiva y se conserva con su historial. Un producto solo se puede eliminar si su stock es cero en todos los locales; con stock, la app lo bloquea para evitar inconsistencias.
 8. **Ventas simultáneas.** Si dos vendedores venden el mismo producto a la vez, el servidor procesa las ventas en orden; si el stock solo alcanza para una, la otra se rechaza con el aviso de stock insuficiente.
@@ -242,6 +242,24 @@ flowchart LR
 23. **Tarifas de IVA administrables.** Las tarifas no están fijas en el código: son datos con porcentaje y fecha de inicio. Al vender, se aplica la tarifa que rige ese día y se guarda en la venta (regla 12). Si una tarifa deja de regir, los productos que la usaban pasan a la tarifa que la reemplaza; el precio sin IVA se mantiene, el precio final se recalcula y el dueño recibe un aviso.
 24. **Presentaciones.** Una presentación es solo otra forma de digitar cantidades en entradas y ventas: el kárdex guarda siempre unidades base. En una entrada, el costo por unidad es el costo de la presentación dividido por su equivalencia; en una venta, el costo de la línea es la cantidad en unidades base por el costo promedio. El precio de una presentación puede ser propio; la utilidad se calcula con el precio realmente cobrado. Al vender una presentación, los lotes se descuentan en unidades base según la regla 17.
 25. **Códigos de barras.** Un código identifica un único ítem vendible: un producto, una variante o una presentación. Al escanearlo, la app sabe qué ítem y qué cantidad base representa. Los códigos de un negocio no se repiten ni se reutilizan.
+26. **Costo en devoluciones y anulaciones.** Anular una venta o aceptar la devolución de un cliente devuelve las unidades al stock con el costo congelado de la venta original, sin modificar el costo promedio vigente. Una devolución a un proveedor sale del stock al costo promedio vigente.
+27. **Fecha de los movimientos.** Todo movimiento lleva la fecha y la hora reales en que se registra; no se permite registrar con fecha pasada. Un olvido se corrige con un movimiento de hoy.
+28. **Cantidades y dinero.** Las cantidades y los valores monetarios se guardan con 2 decimales. Se acepta que fracciones muy pequeñas (por ejemplo 0,125 kg) se redondeen, y que el valor del inventario pueda diferir en centavos; si el piloto lo muestra como problema, se amplía la precisión.
+
+## Decisiones de arquitectura del kárdex
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 1 | Saldo | Una tabla de saldos por ítem, local y lote, actualizada en la misma transacción que el movimiento; una revisión nocturna la compara con la suma del kárdex |
+| 2 | Ventas simultáneas | Descuento atómico: se descuenta solo si el saldo alcanza; si no, se rechaza esa venta con el aviso de stock insuficiente |
+| 3 | Estructura | Cada venta, entrada, transferencia o conteo es un documento con líneas; cada línea genera uno o más movimientos (uno por lote) |
+| 4 | Costo | Cada movimiento guarda cantidad y valor total, y el costo por unidad se deriva; el costo promedio es por producto o variante y único para el negocio, y cada movimiento conserva el costo de ese momento |
+| 5 | Costo en devoluciones | Ver la regla 26 |
+| 6 | Inalterabilidad | La app solo puede insertar en las tablas del kárdex, sin permisos de modificar ni borrar; cada corrección es un movimiento nuevo que apunta al que revierte |
+| 7 | Fechas | Solo la fecha real de registro (regla 27) |
+| 8 | Reintentos | Cada documento lleva un identificador único generado en el dispositivo, único por negocio; si llega de nuevo, se devuelve el resultado original sin duplicar |
+| 9 | Transferencias y conteos | Una transferencia son dos movimientos vinculados que se guardan juntos o no se guardan; el conteo guarda una hora de corte (regla 5) |
+| 10 | Precisión | 2 decimales en cantidades y dinero (regla 28) |
 
 ## Requerimientos no funcionales
 
