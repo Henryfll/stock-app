@@ -246,7 +246,7 @@ flowchart LR
 27. **Fecha de los movimientos.** Todo movimiento lleva la fecha y la hora reales en que se registra; no se permite registrar con fecha pasada. Un olvido se corrige con un movimiento de hoy.
 28. **Cantidades y dinero.** Las cantidades y los valores monetarios se guardan con 2 decimales. Se acepta que fracciones muy pequeñas (por ejemplo 0,125 kg) se redondeen, y que el valor del inventario pueda diferir en centavos; si el piloto lo muestra como problema, se amplía la precisión.
 
-## Decisiones de arquitectura del kárdex
+## Decisiones de arquitectura
 
 | # | Tema | Decisión |
 | --- | --- | --- |
@@ -260,6 +260,11 @@ flowchart LR
 | 8 | Reintentos | Cada documento lleva un identificador único generado en el dispositivo, único por negocio; si llega de nuevo, se devuelve el resultado original sin duplicar |
 | 9 | Transferencias y conteos | Una transferencia son dos movimientos vinculados que se guardan juntos o no se guardan; el conteo guarda una hora de corte (regla 5) |
 | 10 | Precisión | 2 decimales en cantidades y dinero (regla 28) |
+| 11 | Zona horaria | El servidor guarda todo en UTC y la app muestra la hora de Ecuador continental (UTC-5) para todos los negocios; los negocios de Galápagos (UTC-6) verían las horas desfasadas una hora |
+| 12 | Día calendario | «Hoy» y los cortes diarios del panel y los reportes se calculan como día calendario en esa zona; la fecha de caducidad se guarda como fecha sin hora y vence al terminar ese día |
+| 13 | Aislamiento entre negocios | Una sola base de datos con un identificador de negocio en cada fila y seguridad por fila en la base, de modo que una consulta nunca devuelva filas de otro negocio aunque la aplicación falle (RNF-06) |
+| 14 | Acceso del administrador | El panel del administrador usa credenciales de servicio con acceso completo y el código decide qué mostrar según el acceso de soporte que dio el dueño; cada acceso queda en el registro inalterable del administrador. Riesgo aceptado: un error en el panel podría exponer datos de cualquier negocio |
+| 15 | Identificadores | Números secuenciales para negocios, productos y ventas; el identificador único de cada operación (decisión 8) se genera aparte en el dispositivo y no es la clave del registro |
 
 ## Requerimientos no funcionales
 
@@ -297,6 +302,7 @@ En el piloto también conviene medir la diferencia entre el conteo físico y la 
 - [ ] ¿Tendrá límites el plan gratuito (locales, empleados, productos)? Hoy no hay ninguno.
 - [ ] Si la cuenta solo se inactiva y nunca se borra, ¿cumple el derecho de eliminación de la ley de datos personales? Debe confirmarlo un abogado.
 - [ ] ¿Cómo se trata en la práctica el traspaso de un negocio de persona natural, cuyo RUC es del titular? Debe confirmarlo un contador.
+- [ ] ¿Se revisa más adelante el acceso del administrador con credenciales completas (decisión 14) y la hora única de Ecuador continental (decisión 11) si hay negocios en Galápagos?
 - [ ] ¿Qué presupuesto, equipo y fecha de lanzamiento hay? De eso depende si los 60 requerimientos caben en el MVP.
 
 ## Fuentes
