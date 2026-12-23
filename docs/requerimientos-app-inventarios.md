@@ -80,7 +80,7 @@ Los dueños y empleados usan la misma aplicación (PWA); lo que ven y pueden hac
 | Transferir productos entre locales | No |
 | Hacer conteos físicos | Sí |
 | Aprobar los ajustes de un conteo | No |
-| Crear, editar y eliminar productos, variantes, presentaciones y unidades propias | No |
+| Crear, editar y eliminar productos, presentaciones y unidades propias | No |
 | Cambiar precios | No |
 | Administrar categorías | No |
 | Definir stock mínimo y control de lotes | No |
