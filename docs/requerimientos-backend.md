@@ -25,9 +25,9 @@ Fuera del backend del MVP (ver sección 14): facturación electrónica, planes d
 | Framework | Spring Boot (última versión estable de la serie 3.5 o 4.x al iniciar), con Spring Cloud solo donde aporte | Estándar de la industria; cada servicio es una aplicación Spring Boot |
 | Gateway | Spring Cloud Gateway | Entrada única, autenticación, enrutamiento y límites de tasa |
 | Modularidad interna | Spring Modulith dentro de `inventario-ventas` | Ese servicio es grueso; sus módulos se verifican en las pruebas |
-| Base de datos | PostgreSQL 17 (mínimo 16): un servidor, un esquema por servicio | Seguridad por fila (RLS), `NUMERIC` exacto, transacciones robustas, `timestamptz` |
+| Base de datos | PostgreSQL 17 (mínimo 16): un servidor, un esquema por servicio | `NUMERIC` exacto, transacciones robustas, `timestamptz`, restricciones de integridad |
 | Acceso a datos | Spring Data JPA (Hibernate) para el CRUD; `JdbcClient` con SQL explícito para el kárdex y los reportes | Las rutas críticas (descuento atómico, saldos, cortes) se controlan con SQL |
-| Migraciones | Flyway, una historia por esquema, scripts SQL versionados | La seguridad por fila, los roles y los disparadores se versionan como SQL |
+| Migraciones | Flyway, una historia por esquema, scripts SQL versionados | Los roles, las restricciones y los disparadores se versionan como SQL |
 | Mensajería | RabbitMQ (colas duraderas, confirmaciones del editor, colas de mensajes fallidos) | Eventos asíncronos entre servicios; más simple de operar que Kafka |
 | Eventos confiables | Patrón de bandeja de salida transaccional en PostgreSQL | Un evento se publica si y solo si la transacción que lo originó se confirmó |
 | Resiliencia | Resilience4j (tiempos límite, reintentos, cortacircuitos, límites de concurrencia) | Una caída parcial no debe tumbar todo |
@@ -40,7 +40,7 @@ Fuera del backend del MVP (ver sección 14): facturación electrónica, planes d
 | Tareas programadas | `@Scheduled` con ShedLock sobre PostgreSQL | Evita que dos réplicas ejecuten la misma tarea |
 | Observabilidad | Actuator, Micrometer, logs JSON y OpenTelemetry con trazas distribuidas | Seguir una petición a través de varios servicios; 99,5 % (RNF-08) |
 | Compilación | Maven multimódulo en un solo repositorio, con Java toolchain fijo | Reproducible; compartir el kernel y los contratos sin publicar artefactos |
-| Pruebas | JUnit 5, AssertJ, Testcontainers (PostgreSQL y RabbitMQ reales), ArchUnit, REST Assured y pruebas de contrato (Spring Cloud Contract o Pact) | Las pruebas de RLS, concurrencia y eventos exigen infraestructura real |
+| Pruebas | JUnit 5, AssertJ, Testcontainers (PostgreSQL y RabbitMQ reales), ArchUnit, REST Assured y pruebas de contrato (Spring Cloud Contract o Pact) | Las pruebas de aislamiento, concurrencia y eventos exigen infraestructura real |
 | Empaquetado | Una imagen de contenedor por servicio; configuración por variables de entorno (12-factor) | Despliegue en cualquier nube |
 
 **Convenciones.** Nombres de dominio en español sin tildes (`Venta`, `Producto`, `Kardex`, tablas `venta`, `movimiento_kardex`); los sufijos técnicos y los términos de framework en inglés. El `groupId` y el paquete raíz (propuesta: `ec.stockapp`) se fijan al crear el proyecto.
@@ -96,7 +96,7 @@ Los cuatro esquemas viven en un mismo servidor PostgreSQL. El gateway se desplie
 1. El cliente envía la petición con su cookie de sesión al gateway de su superficie.
 2. El gateway extrae el token y consulta a `identidad-acceso` (`POST /internal/sesiones/introspeccion`), que valida la sesión en la base, comprueba el estado de la cuenta y del negocio, y devuelve el contexto actual: cuenta, negocio, rol, **permisos efectivos**, locales asignados y estado del negocio. No hay caché en el MVP, de modo que la revocación y el cambio de rol rigen desde la siguiente petición (RF-09, 10 y 06).
 3. El gateway rechaza lo que no corresponda (sesión vencida, negocio suspendido o dado de baja con sus datos de contacto, cambio de contraseña pendiente) y, si todo es válido, **firma un token interno** de vida corta (30 a 60 segundos) con ese contexto y lo envía al servicio destino.
-4. El servicio destino verifica la firma con la clave pública del gateway, lee los permisos del token, aplica `@RequierePermiso`, valida el alcance de local y abre la transacción con el contexto de negocio para la seguridad por fila.
+4. El servicio destino verifica la firma con la clave pública del gateway, lee los permisos del token, aplica `@RequierePermiso`, valida el alcance de local y toma el `negocio_id` del token para filtrar todo acceso a datos (sección 7.3).
 
 Los servicios **nunca confían en un encabezado sin firma** y no son accesibles desde fuera sino por el gateway. Las rutas `/internal/**` solo aceptan tokens de servicio (sección 7.4).
 
@@ -282,7 +282,7 @@ Cada fila resume lo que el backend debe exponer y garantizar. La columna «Serv.
 | ID | Serv. | Requerimiento | Notas |
 | --- | --- | --- | --- |
 | BE-90 | GW | Enrutar, autenticar con introspección, minar el token interno y aplicar límites de tasa, CORS y CSRF, con un perfil por superficie | sección 3.3 |
-| BE-91 | todos | Verificar la firma del token interno, aplicar permisos y alcance de local, y abrir cada transacción con el contexto de negocio | sección 7.2 y 7.3 |
+| BE-91 | todos | Verificar la firma del token interno, aplicar permisos y alcance de local, y filtrar todo acceso a datos por el `negocio_id` del token | sección 7.2 y 7.3 |
 | BE-92 | todos | Publicar eventos con bandeja de salida y consumirlos de forma idempotente | sección 3.4 |
 | BE-93 | AN | Enviar correos con reintentos y retroceso exponencial, sin incluir nunca contraseñas temporales | RF-60; sección 9.1 |
 | BE-94 | todos | Autenticar las llamadas entre servicios con tokens de servicio de corta vida y audiencia restringida | sección 7.4 |
@@ -342,7 +342,7 @@ Lo siguiente no depende de que el código sea correcto:
 - Un solo documento por operación: índice único `(negocio_id, operacion_id)` en `documento`.
 - Un dueño mínimo: se valida dentro de la transacción que cambia roles, bloqueando las filas de membresía del negocio.
 - Códigos de barras únicos por negocio, y stock inicial único por producto, local y lote.
-- Aislamiento por negocio con seguridad por fila en cada esquema (sección 7.3).
+- Integridad entre negocios dentro de un esquema con llaves foráneas compuestas `(negocio_id, id)` (sección 5.1). El aislamiento de lectura lo garantiza el código (sección 7.3).
 
 ## 6. Kárdex, stock y costos (en `inventario-ventas`)
 
@@ -429,11 +429,15 @@ Una transferencia es un documento con dos movimientos vinculados, la salida del 
 
 ### 7.3 Aislamiento entre negocios (decisión 13, RNF-06)
 
-1. Todas las tablas de negocio tienen `negocio_id` y una política de seguridad por fila: `USING (negocio_id = current_setting('app.negocio_id')::bigint)`, con `FORCE ROW LEVEL SECURITY`. Se aplica **en cada esquema**.
-2. Cada servicio se conecta con su propio rol de aplicación (`identidad_app`, `plataforma_app`, `inventario_app`, `auditoria_app`), que **no es propietario** de las tablas, no tiene `BYPASSRLS` y solo tiene permisos sobre su esquema. Las migraciones corren con otro rol por servicio.
-3. Al inicio de **cada transacción** se ejecuta `SELECT set_config('app.negocio_id', :id, true)` con el `negocio_id` del token interno (alcance local de la transacción), de modo que el valor no se filtra entre peticiones que reutilizan una conexión. Todo acceso a datos de negocio debe ocurrir dentro de una transacción; una consulta sin contexto devuelve cero filas.
-4. Una prueba de integración en cada servicio con dos negocios intenta cada endpoint con datos del otro negocio y debe obtener «no encontrado».
-5. Los identificadores secuenciales se pueden adivinar, por lo que la protección real es la seguridad por fila y la validación de permisos, no la opacidad del identificador.
+Los permisos y el aislamiento se controlan **solo en la aplicación**: no hay seguridad por fila en la base ni roles de base de datos por negocio o por usuario. Es una decisión consciente, porque gestionar roles de base por cada negocio no escala y complica el acceso; el riesgo aceptado es que un error de código podría mostrar datos de otro negocio, así que el código y las pruebas deben cubrirlo.
+
+1. **Un filtro único y obligatorio.** Toda tabla de negocio tiene `negocio_id`. En JPA se usa el discriminador de multiinquilino de Hibernate (`@TenantId`) con un resolvedor que toma el `negocio_id` del token interno, de modo que el filtro se aplica solo a cada consulta y escritura. En el SQL explícito (kárdex y reportes) los repositorios reciben el `negocio_id` como primer parámetro obligatorio, sin sobrecargas que lo omitan.
+2. **El negocio solo sale del token.** El `negocio_id` se toma del token interno firmado, nunca del cuerpo, la ruta ni los parámetros de la petición; si la petición trae otro, se ignora o se rechaza.
+3. **Reglas de arquitectura.** ArchUnit prohíbe repositorios o consultas nativas que no reciban el `negocio_id` y el acceso directo a `EntityManager` o `JdbcClient` fuera de los repositorios.
+4. **Pruebas de acceso cruzado.** En cada servicio, una prueba con dos negocios intenta cada endpoint con datos del otro y debe obtener «no encontrado». Se ejecuta en cada integración continua y bloquea la fusión si falla.
+5. **Integridad en la base.** Las llaves foráneas compuestas `(negocio_id, id)` impiden que una fila apunte a otro negocio dentro del mismo esquema.
+6. **Roles de base por servicio, no por negocio.** Cada servicio se conecta con un único rol (`identidad_app`, `plataforma_app`, `inventario_app`, `auditoria_app`) con permisos solo sobre su esquema; las migraciones corren con otro rol. Esto separa servicios, no negocios. Dentro del kárdex, el rol solo tiene `INSERT` y `SELECT` (sección 6.2).
+7. Los identificadores secuenciales se pueden adivinar, por lo que la protección real es el filtro por negocio y la validación de permisos, no la opacidad del identificador.
 
 ### 7.4 Seguridad entre servicios
 
@@ -516,7 +520,7 @@ Cada servicio ejecuta el proceso de reenvío de su bandeja de salida. Sesiones v
 | --- | --- | --- |
 | RNF-02, 03 | Respuestas en menos de 500 ms en el percentil 95 para las rutas de venta y consulta, contando el salto del gateway y la introspección, con 2.000 productos y 50.000 movimientos; las pantallas completas en menos de 2 s | Pruebas de carga con k6 o Gatling sobre datos sintéticos |
 | RNF-05 | TLS, cifrado en reposo, contraseñas con Argon2id, sesiones revocables, tokens internos firmados | Revisión de seguridad antes del lanzamiento |
-| RNF-06 | Seguridad por fila en cada esquema con pruebas cruzadas entre dos negocios | Pruebas automáticas en cada integración continua |
+| RNF-06 | Filtro obligatorio por negocio en el código de cada servicio, con pruebas cruzadas entre dos negocios | Pruebas automáticas en cada integración continua |
 | RNF-07 | Respaldo continuo (archivado de WAL con recuperación a un punto en el tiempo) con pérdida máxima de 1 hora | Simulacro de restauración trimestral |
 | RNF-08 | 99,5 % mensual con al menos dos réplicas de `gateway`, `identidad-acceso` e `inventario-ventas`; comprobaciones de salud y de preparación; despliegues sin interrupción | Monitoreo continuo y alertas |
 | RNF-09 | Recoger solo los datos necesarios; registrar quién accede a datos personales; procedimiento de notificación en 5 días | Revisión legal |
@@ -584,7 +588,7 @@ Fuera del backend en todas las fases por ahora: uso sin conexión (el documento 
 
 Cada hito termina con pruebas en verde y se puede demostrar con la API.
 
-1. **Cimientos.** Repositorio multimódulo, integración continua, `docker compose`, `kernel` (dinero, cantidades, reloj, errores, token interno, bandeja de salida y consumidor idempotente), roles de base y seguridad por fila con su prueba de acceso cruzado, trazas y correlación.
+1. **Cimientos.** Repositorio multimódulo, integración continua, `docker compose`, `kernel` (dinero, cantidades, reloj, errores, token interno, bandeja de salida y consumidor idempotente), filtro obligatorio por negocio con su prueba de acceso cruzado, roles de base por servicio, trazas y correlación.
 2. **Gateway e `identidad-acceso`.** Cuentas, sesiones, introspección, token interno, bloqueo, recuperación, roles, permisos, equipo y registro de ingresos.
 3. **`auditoria-notificaciones`.** Registro de acciones y envío de correos desde eventos (se necesita pronto para la recuperación de acceso).
 4. **`plataforma`.** Administradores con 2FA, catálogos globales, tarifas, alta de negocios con su saga (con un `inventario-ventas` mínimo para crear locales), soporte y registro del administrador.
