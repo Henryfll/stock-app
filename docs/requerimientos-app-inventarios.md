@@ -265,10 +265,11 @@ flowchart LR
 | 10 | Precisión | 2 decimales en cantidades y dinero (regla 28) |
 | 11 | Zona horaria | El servidor guarda todo en UTC y la app muestra la hora de Ecuador continental (UTC-5) para todos los negocios; los negocios de Galápagos (UTC-6) verían las horas desfasadas una hora |
 | 12 | Día calendario | «Hoy» y los cortes diarios del panel y los reportes se calculan como día calendario en esa zona; la fecha de caducidad se guarda como fecha sin hora y vence al terminar ese día |
-| 13 | Aislamiento entre negocios | Una sola base de datos con un identificador de negocio en cada fila y seguridad por fila en la base, de modo que una consulta nunca devuelva filas de otro negocio aunque la aplicación falle (RNF-06) |
+| 13 | Aislamiento entre negocios | Un solo servidor de base de datos, con un esquema por servicio, un identificador de negocio en cada fila y seguridad por fila en cada esquema, de modo que una consulta nunca devuelva filas de otro negocio aunque la aplicación falle (RNF-06) |
 | 14 | Acceso del administrador | El panel del administrador usa credenciales de servicio con acceso completo y el código decide qué mostrar según el acceso de soporte que dio el dueño; cada acceso queda en el registro inalterable del administrador. Riesgo aceptado: un error en el panel podría exponer datos de cualquier negocio |
 | 15 | Identificadores | Números secuenciales para negocios, productos y ventas; el identificador único de cada operación (decisión 8) se genera aparte en el dispositivo y no es la clave del registro |
-| 16 | Restauración | Respaldo global de toda la base (RNF-07); restaurar un solo negocio se haría extrayendo sus filas a mano cuando ocurra |
+| 16 | Restauración | Respaldo global de todo el servidor de base de datos, con todos sus esquemas (RNF-07); restaurar un solo negocio se haría extrayendo sus filas a mano cuando ocurra |
+| 17 | Arquitectura del backend | Microservicios gruesos en Java sobre PostgreSQL: un gateway y cuatro servicios (identidad y acceso, plataforma, inventario y ventas, auditoría y notificaciones), con REST interno y eventos por bandeja de salida; el kárdex, las ventas, los locales y los clientes comparten servicio para que cada venta sea una sola transacción; el detalle está en [requerimientos-backend.md](requerimientos-backend.md) |
 
 ## Requerimientos no funcionales
 
