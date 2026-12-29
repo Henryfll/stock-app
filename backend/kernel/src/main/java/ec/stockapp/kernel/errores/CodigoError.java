@@ -12,6 +12,7 @@ public enum CodigoError {
     REAUTENTICACION_REQUERIDA(401, "Confirma tu identidad para continuar."),
     PERMISO_DENEGADO(403, "No tienes permiso para hacer esto."),
     NEGOCIO_SUSPENDIDO(403, "Negocio suspendido o dado de baja: comunícate con el administrador."),
+    TERMINOS_PENDIENTES(403, "Debes aceptar los términos y condiciones para continuar."),
     CAMBIO_CONTRASENA_REQUERIDO(403, "Debes cambiar tu contraseña antes de continuar."),
     NO_ENCONTRADO(404, "No encontramos lo que buscas."),
     VALIDACION(400, "Hay datos que debes corregir."),
@@ -24,6 +25,7 @@ public enum CodigoError {
     PERMISO_RESERVADO(422, "Ese permiso solo lo tiene el Dueño."),
     ULTIMO_DUENO(409, "El negocio debe conservar al menos un dueño."),
     CONFLICTO(409, "La operación entra en conflicto con el estado actual."),
+    DEMASIADAS_PETICIONES(429, "Demasiados intentos. Espera un minuto e inténtalo de nuevo."),
     CLIENTE_DESACTUALIZADO(426, "Hay una versión nueva de la app. Recarga para continuar."),
     SERVICIO_NO_DISPONIBLE(503, "El servicio no está disponible. Intenta de nuevo en un momento."),
     ERROR_INTERNO(500, "Ocurrió un error inesperado.");

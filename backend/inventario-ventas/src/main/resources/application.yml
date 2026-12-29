@@ -19,6 +19,7 @@ spring:
     password: ${DB_CLAVE_MIGRACIONES:inventario_migraciones}
     schemas: inventario
     default-schema: inventario
+    create-schemas: false
     locations: classpath:db/kernel,classpath:db/migration
 server:
   port: ${PUERTO:8083}

@@ -19,6 +19,7 @@ spring:
     password: ${DB_CLAVE_MIGRACIONES:auditoria_migraciones}
     schemas: auditoria
     default-schema: auditoria
+    create-schemas: false
     locations: classpath:db/kernel,classpath:db/migration
 server:
   port: ${PUERTO:8084}

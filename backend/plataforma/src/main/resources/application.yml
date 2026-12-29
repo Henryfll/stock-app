@@ -19,6 +19,7 @@ spring:
     password: ${DB_CLAVE_MIGRACIONES:plataforma_migraciones}
     schemas: plataforma
     default-schema: plataforma
+    create-schemas: false
     locations: classpath:db/kernel,classpath:db/migration
 server:
   port: ${PUERTO:8082}

@@ -1,4 +1,4 @@
-# Backend — microservicios (hito 1: cimientos)
+# Backend — microservicios (hitos 1 y 2)
 
 Requisitos y decisiones: [`../docs/requerimientos-backend.md`](../docs/requerimientos-backend.md).
 Nombres de paquete y artefactos (`ec.stockapp`, `stock-app-*`) son provisionales.
@@ -49,7 +49,28 @@ docker compose up -d     # PostgreSQL, RabbitMQ, MinIO, Mailpit
 - **Token interno:** el gateway firma (ES256, 30–60 s); los servicios verifican con la clave pública y rechazan
   negocios que no estén activos.
 
-## Siguiente: hito 2
+## Hito 2: gateway e identidad-acceso
 
-Gateway real (sesión por cookie, introspección sin caché, token interno, CSRF, versión mínima del cliente) e
-`identidad-acceso` (cuentas, roles, permisos, TOTP del administrador).
+- **Gateway** (Spring Cloud Gateway 5.1, WebFlux): ingreso y salida con cookie `HttpOnly`, introspección en cada
+  petición sin caché, token interno firmado de 45 s, defensa CSRF (encabezado `X-App-Requested-By: stockapp` y
+  `Origin` propio), versión mínima del cliente (`426 CLIENTE_DESACTUALIZADO`), límite de intentos por origen,
+  rechazo de negocios suspendidos con datos de contacto y bloqueo de todo salvo cambio de clave y términos cuando
+  están pendientes. Perfil `NEGOCIO` o `ADMIN` por variable (`GATEWAY_PERFIL`, `GATEWAY_PREFIJO_API`).
+- **identidad-acceso:** cuentas con Argon2id, sesiones opacas (solo se guarda el hash), bloqueo de 15 minutos tras
+  5 intentos con aviso a los dueños, recuperación de acceso con enlace de un solo uso, equipo, roles y permisos,
+  dueños (siempre queda uno, también bajo concurrencia), registro de ingresos inalterable y copias locales de
+  negocio y locales que se actualizan por eventos con versión.
+- **Entre servicios:** `/internal/**` solo acepta token de servicio con audiencia y operaciones permitidas.
+
+Claves de desarrollo (la privada solo al gateway, la pública a los servicios):
+
+```bash
+java -cp kernel/target/classes:<nimbus-jose-jwt.jar> ec.stockapp.kernel.seguridad.GenerarClaves
+```
+
+Pendiente de este hito: TOTP del administrador y su registro (hito 4, junto con `plataforma`); el consumo real de
+eventos desde RabbitMQ (hoy se aplican por `/internal/referencias/**`, con la misma lógica idempotente).
+
+## Siguiente: hito 3
+
+`auditoria-notificaciones`: registro de acciones y envío de correos desde los eventos que ya emite identidad.

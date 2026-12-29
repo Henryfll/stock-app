@@ -53,6 +53,7 @@ public abstract class BaseIdentidadIT extends BaseDePruebas {
         // La base compartida fija la URL; el esquema propio se impone con search_path en cada conexión.
         r.add("spring.datasource.hikari.connection-init-sql", () -> "SET search_path TO " + ESQUEMA);
         r.add("spring.jpa.properties.hibernate.default_schema", () -> ESQUEMA);
+        r.add("spring.flyway.create-schemas", () -> "true");
         r.add("spring.flyway.schemas", () -> ESQUEMA);
         r.add("spring.flyway.default-schema", () -> ESQUEMA);
         r.add("spring.flyway.locations", () -> "classpath:db/kernel,classpath:db/migration");

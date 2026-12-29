@@ -1,6 +1,18 @@
 spring:
   application:
     name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # No se reenvía nada que el cliente haya puesto como encabezado interno; el gateway firma el suyo.
+          default-filters:
+            - RemoveRequestHeader=X-Token-Servicio
+          routes:
+            - id: identidad
+              uri: ${IDENTIDAD_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/cuenta/**,/api/v1/equipo/**,/api/v1/roles/**,/api/v1/duenos/**,/api/v1/ingresos/**
 server:
   port: ${PUERTO:8080}
 management:
@@ -12,3 +24,13 @@ management:
     health:
       probes:
         enabled: true
+stockapp:
+  gateway:
+    # NEGOCIO (pwa) o ADMIN (panel); cada perfil usa su cookie y su tipo de cuenta
+    perfil: ${GATEWAY_PERFIL:NEGOCIO}
+    prefijo-api: ${GATEWAY_PREFIJO_API:/api/}
+    identidad-url: ${IDENTIDAD_URL:http://localhost:8081}
+    clave-privada: ${GATEWAY_CLAVE_PRIVADA:}
+    cookie-segura: ${COOKIE_SEGURA:true}
+    version-minima: ${VERSION_MINIMA_CLIENTE:}
+    origenes-permitidos: ${ORIGENES_PERMITIDOS:http://localhost:4200}
