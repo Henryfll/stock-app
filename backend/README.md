@@ -173,7 +173,30 @@ Pendiente del catálogo: foto (carga a S3, hito 8), aviso por correo al dueño c
 (plataforma aún no consulta a inventario), y crear una categoría "al asignarla" en un solo paso (hoy son dos llamadas).
 `Existencias` responde siempre "sin stock" hasta que el kárdex exista (hito 6).
 
-## Siguiente: hito 6
+## Hito 6: inventario y kárdex
 
-`inventario-ventas`: kárdex, saldos, costo promedio, lotes, entradas, bajas, transferencias, conteos y la revisión
-nocturna, con las pruebas de concurrencia y de propiedades.
+`inventario-ventas` ahora lleva existencias (V101): `saldo` por local y lote, `producto_costo` (costo promedio), `documento`
+/ `documento_linea` / `movimiento_kardex` (inalterables por trigger y sin UPDATE/DELETE para el rol de la app).
+
+- **Idempotencia**: cada documento lleva `operacionId`; el primer `INSERT ... ON CONFLICT DO NOTHING` decide, y un reintento
+  devuelve el documento original con el mismo 201. Un `operacionId` reutilizado en otro tipo de documento da 409.
+- **Concurrencia**: el costo del producto se bloquea `FOR UPDATE` en cada movimiento y las líneas se procesan por `producto_id`
+  ascendente; el descuento es un `UPDATE ... WHERE cantidad >= q`, así que no hay stock negativo ni sobreventa (probado con
+  hilos reales). Un reintento ante `ConcurrencyFailureException`.
+- **Costo promedio** (sección 6): entrada con costo pondera; sin costo no mueve el promedio y queda pendiente; el ajuste de costo
+  (`POST /costos/completar`) sigue el ejemplo de la especificación (2,67). Los costos solo los ve y digita quien tiene
+  `VER_COSTOS_Y_UTILIDAD`.
+- **Lotes**: FEFO (vence primero, sin fecha al final) o lote elegido; los vencidos no se transfieren pero sí se dan de baja.
+- **Rutas**: `/entradas`, `/bajas`, `/transferencias`, `/costos/completar`, `/kardex`, `/stock`, `/stock/productos/{id}`,
+  `/stock-minimo`, `/lotes/vencimientos`, `/configuracion/aviso-caducidad`, `/conteos/**` (también en el gateway).
+- **Conteos**: se comparan con el kárdex a la hora de corte; al aprobar se aplica la diferencia como `AJUSTE_CONTEO` y, si el
+  ajuste dejaría el saldo actual en negativo, se rechaza pidiendo repetir ese ítem.
+- **Revisión nocturna** (`RevisionDeSaldos`, 03:00 Ecuador, `stockapp.revision-saldos.cron`): compara saldos con kárdex y
+  costo con saldos, deja el resultado en `revision_saldos`, el log y la métrica `stockapp.saldos.diferencias`. Nunca corrige.
+- `Existencias` ya es real: con stock no se desactiva un local ni se elimina un producto.
+
+Pendiente de este hito: evento `MovimientoRegistrado`, carga inicial por Excel (hito 8) y devoluciones/anulaciones (hito 7).
+
+## Siguiente: hito 7
+
+`inventario-ventas`: ventas, devoluciones, anulaciones y clientes, descontando stock con el mismo motor.

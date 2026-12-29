@@ -24,7 +24,7 @@ abstract class BaseCatalogoIT extends BaseInventarioIT {
     void estadoInicial() {
         http = new Cliente(puerto, PAR, PAR_PLATAFORMA);
         jdbc.sql("SET session_replication_role = replica").update();
-        jdbc.sql("TRUNCATE codigo_barras, presentacion, producto, categoria, unidad, local, negocio_config, secuencia_codigo, tarifa_iva_ref, evento_salida, evento_procesado RESTART IDENTITY CASCADE").update();
+        jdbc.sql("TRUNCATE conteo_linea, conteo, costo_completado, movimiento_kardex, documento_linea, documento, saldo, lote, producto_costo, stock_minimo, revision_saldos, codigo_barras, presentacion, producto, categoria, unidad, local, negocio_config, secuencia_codigo, tarifa_iva_ref, evento_salida, evento_procesado RESTART IDENTITY CASCADE").update();
         jdbc.sql("SET session_replication_role = origin").update();
         jdbc.sql("""
                 INSERT INTO tarifa_iva_ref (id, nombre, clase, porcentaje, rige_desde, activa, reemplazada_por, version_objeto) VALUES
@@ -66,4 +66,64 @@ abstract class BaseCatalogoIT extends BaseInventarioIT {
         }
         return r.cuerpo().get("id").asLong();
     }
+
+    // ---------- Inventario ----------
+
+    java.util.concurrent.atomic.AtomicInteger contadorOps = new java.util.concurrent.atomic.AtomicInteger();
+
+    String op() {
+        return UUID.randomUUID().toString();
+    }
+
+    long local1() {
+        return jdbc.sql("SELECT min(id) FROM local WHERE negocio_id = 1").query(Long.class).single();
+    }
+
+    long local2() {
+        return http.post("/api/v1/locales", dueno(), Map.of("nombre", "Segundo local")).cuerpo().get("id").asLong();
+    }
+
+    static Map<String, Object> linea(long producto, Object cantidad) {
+        return new java.util.HashMap<>(Map.of("productoId", producto, "cantidad", new java.math.BigDecimal(cantidad.toString())));
+    }
+
+    static Map<String, Object> linea(long producto, Object cantidad, Object costo) {
+        var m = linea(producto, cantidad);
+        m.put("costo", new java.math.BigDecimal(costo.toString()));
+        return m;
+    }
+
+    Cliente.Respuesta entrada(String token, Long local, Map<String, Object>... lineas) {
+        return http.post("/api/v1/entradas", token, Map.of("operacionId", op(), "localId", local, "lineas", java.util.List.of(lineas)));
+    }
+
+    Cliente.Respuesta baja(String token, long local, String motivo, Map<String, Object>... lineas) {
+        return http.post("/api/v1/bajas", token, Map.of("operacionId", op(), "localId", local, "motivo", motivo, "lineas", java.util.List.of(lineas)));
+    }
+
+    Cliente.Respuesta transferir(String token, long origen, long destino, Map<String, Object>... lineas) {
+        return http.post("/api/v1/transferencias", token, Map.of("operacionId", op(), "origenId", origen, "destinoId", destino, "lineas", java.util.List.of(lineas)));
+    }
+
+    java.math.BigDecimal saldo(long producto, long local) {
+        return jdbc.sql("SELECT coalesce(sum(cantidad), 0) FROM saldo WHERE negocio_id = 1 AND producto_id = :p AND local_id = :l").param("p", producto).param("l", local)
+                .query(java.math.BigDecimal.class).single();
+    }
+
+    java.math.BigDecimal promedio(long producto) {
+        return jdbc.sql("SELECT costo_promedio FROM producto_costo WHERE negocio_id = 1 AND producto_id = :p").param("p", producto).query(java.math.BigDecimal.class).optional().orElse(null);
+    }
+
+    java.math.BigDecimal valorAcumulado(long producto) {
+        return jdbc.sql("SELECT valor_acumulado FROM producto_costo WHERE negocio_id = 1 AND producto_id = :p").param("p", producto).query(java.math.BigDecimal.class).single();
+    }
+
+    /** Los saldos y el costo siempre cuadran con el kárdex (lo que revisa la noche). */
+    void cuadra() {
+        var diferencias = revision.revisar();
+        org.assertj.core.api.Assertions.assertThat(diferencias).as("la revisión de saldos no debe encontrar diferencias").isEmpty();
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM saldo WHERE cantidad < 0").query(Long.class).single()).isZero();
+    }
+
+    @Autowired ec.stockapp.inventarioventas.inventario.RevisionDeSaldos revision;
 }

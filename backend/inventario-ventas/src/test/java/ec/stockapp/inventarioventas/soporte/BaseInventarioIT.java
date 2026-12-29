@@ -16,7 +16,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /** Base de las pruebas de integración de inventario-ventas: esquema propio, claves reales y token interno activo. */
 @SpringBootTest(classes = InventarioVentasApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"stockapp.outbox.relevo-automatico=false"})
+        properties = {"stockapp.outbox.relevo-automatico=false", "stockapp.revision-saldos.cron=-"})
 public abstract class BaseInventarioIT extends BaseDePruebas {
 
     protected static final String ESQUEMA = "inventario_it";
