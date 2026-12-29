@@ -21,7 +21,7 @@ En el MVP hay **al menos dos administradores**, con los mismos permisos, creados
 
 ## 3. Stack tecnológico
 
-Es el mismo de la PWA, para reutilizar conocimiento, interfaz y cliente de API (ver sección 15 sobre el espacio de trabajo compartido).
+Es el mismo de la PWA, para reutilizar conocimiento, interfaz y cliente de API (comparten un solo espacio de trabajo de Angular, sección 4).
 
 | Capa | Elección | Motivo |
 | --- | --- | --- |
@@ -56,6 +56,8 @@ panel-admin/
 ```
 
 Cada función se carga de forma diferida y no importa archivos de otra.
+
+**Espacio de trabajo compartido.** El panel y la PWA viven en un mismo espacio de trabajo de Angular, como dos aplicaciones (`projects/pwa` y `projects/admin`), con bibliotecas comunes (`projects/ui` para el tema y los componentes, y `projects/api-client` para el cliente generado). Se compilan y despliegan por separado.
 
 - **Un solo punto de entrada:** el panel habla únicamente con el gateway en su perfil `plataforma` (`/admin/api/v1/**`), nunca con un servicio directo (documento del backend, sección 3.2).
 - **Sesión:** cookie HttpOnly, Secure y SameSite emitida por el gateway del perfil `plataforma`, **distinta y sin compartir con la PWA**; el JavaScript nunca ve el token. El interceptor envía las credenciales y el encabezado anti-CSRF.
@@ -180,7 +182,7 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 
 - **Dominio y sesión propios.** Cookie distinta y de solo ese dominio; no comparte nada con la PWA ni se acepta una sesión de la PWA en el panel, y viceversa.
 - **Segundo factor obligatorio** para toda sesión del administrador, y reautenticación para las acciones sensibles (AD-06).
-- **Red.** Se recomienda restringir el panel por red (lista de IP o VPN) además de la autenticación; la decisión está en la sección 15.
+- **Red.** El panel no se restringe por red (decisión tomada): se puede abrir desde cualquier lugar, por lo que el segundo factor obligatorio, la reautenticación en las acciones sensibles y el bloqueo por intentos fallidos son las defensas.
 - **Contraseñas temporales.** Se generan en el servidor, se muestran una sola vez, no se guardan en el registro, ni en el correo, ni en la memoria del navegador más allá de esa pantalla, y caducan a los 7 días. Se entregan por un medio distinto al de la solicitud (RF-60).
 - **Datos personales.** El panel maneja correos, cédulas y RUC de terceros; se muestran solo cuando hacen falta, no se guardan en el equipo y el registro del administrador no copia documentos (RNF-09).
 - **Política de seguridad de contenido (CSP)** estricta, sin scripts de terceros ni analítica; cabeceras de seguridad (HSTS, `X-Content-Type-Options`, política de referente); sin `bypassSecurityTrust*` ni `innerHTML` con datos externos.
@@ -249,7 +251,6 @@ El documento del backend define las capacidades (BE-20 a BE-26) pero no todos lo
 
 - Archivos estáticos detrás de una CDN, en un dominio propio distinto del de la PWA, con `index.html` sin caché y archivos con huella con caché larga.
 - Gateway en su perfil `plataforma`, con CORS restringido solo al dominio del panel.
-- Acceso restringido por red si se decide (sección 15), además de la autenticación.
 - Entornos de desarrollo, pruebas y producción; en local contra el `docker compose` del backend, con un administrador de pruebas creado por script.
 - Configuración por entorno sin secretos en el paquete.
 
@@ -266,13 +267,10 @@ El documento del backend define las capacidades (BE-20 a BE-26) pero no todos lo
 
 ## 14. Decisiones que ya están tomadas
 
-Estas decisiones salen del documento general y no se vuelven a discutir aquí: solo el administrador crea, suspende, reactiva y da de baja negocios; los dueños solo pueden solicitar la baja; el administrador no ve datos de un negocio sin el acceso de soporte que da el dueño; el RUC no se corrige sin verificar documentos; el panel usa credenciales de servicio con la separación descrita en el backend (decisión 14 y sección 7.5 del documento del backend); no hay registro libre de negocios ni de administradores.
+Estas decisiones ya están tomadas y no se vuelven a discutir aquí. Las dos primeras se tomaron al resolver los pendientes: el panel y la PWA comparten un solo espacio de trabajo de Angular, con dos aplicaciones, despliegues, dominios y sesiones separados; y el panel no se restringe por red, pero exige reautenticación con segundo factor en las acciones sensibles (AD-06). Las demás salen del documento general: solo el administrador crea, suspende, reactiva y da de baja negocios; los dueños solo pueden solicitar la baja; el administrador no ve datos de un negocio sin el acceso de soporte que da el dueño; el RUC no se corrige sin verificar documentos; el panel usa credenciales de servicio con la separación descrita en el backend (decisión 14 y sección 7.5 del documento del backend); no hay registro libre de negocios ni de administradores.
 
 ## 15. Decisiones técnicas pendientes
 
-- [ ] ¿El panel y la PWA comparten un solo espacio de trabajo de Angular con bibliotecas comunes (interfaz y cliente de API)? Se recomienda uno solo, con despliegues, dominios y sesiones separados.
-- [ ] ¿Se restringe el acceso al panel por red (lista de IP o VPN)? Se recomienda, porque reduce mucho el riesgo de una cuenta de administrador con acceso total.
-- [ ] ¿Se exige reautenticación con segundo factor en las acciones sensibles (AD-06)? Se recomienda y esta propuesta la incluye.
 - [ ] ¿Tiempo de inactividad de la sesión del administrador? Se propone un valor corto (por ejemplo, 30 minutos de inactividad y un máximo de 12 horas por sesión), distinto del de los negocios.
 - [ ] ¿El motivo de una consulta de soporte es obligatorio (AD-41)? Se recomienda, para que cada acceso sea trazable.
 - [ ] ¿El administrador ve costos y utilidad de un negocio en modo soporte? Hoy se propone que no; el documento general no lo define.

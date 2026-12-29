@@ -42,6 +42,8 @@ Fuera del alcance del MVP: venta sin conexión, notificaciones push (sin push, d
 
 ### 3.1 Estructura
 
+La PWA vive en un espacio de trabajo de Angular compartido con el panel del administrador: `projects/pwa` y `projects/admin` son dos aplicaciones, y `projects/ui` (tema y componentes) y `projects/api-client` (cliente generado) son bibliotecas comunes. Se compilan y despliegan por separado. La estructura siguiente es la de `projects/pwa`.
+
 ```text
 pwa/
   angular.json
@@ -341,7 +343,6 @@ Técnicas: rutas y escáner con carga diferida, `OnPush` y señales, desplazamie
 ## 15. Decisiones técnicas pendientes
 
 - [ ] ¿Biblioteca de interfaz: Angular Material (recomendada) con tema propio, o PrimeNG? Material es más ligera y accesible; PrimeNG trae más componentes ya hechos.
-- [ ] ¿La PWA y el panel del administrador comparten un solo espacio de trabajo de Angular con un proyecto para cada aplicación, más bibliotecas comunes (interfaz y cliente de API)? Se recomienda uno solo, con despliegues, dominios y sesiones separados; se confirma al definir el documento del panel.
 - [ ] ¿Cookie de sesión (adoptada aquí) o encabezado `Authorization`? Confirmar con el gateway.
 - [ ] ¿Versión de Angular y ejecutor de pruebas (Vitest o Jest)? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Nombre de la app, dominio, identidad visual e íconos?

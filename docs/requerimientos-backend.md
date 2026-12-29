@@ -143,7 +143,7 @@ Los servicios **nunca confían en un encabezado sin firma** y no son accesibles 
 | 3 | IV | Crea el primer local y las categorías sugeridas del tipo de negocio (RF-41) | Reintento; el negocio sigue `alta_pendiente` |
 | 4 | PL | Marca el negocio como activo y publica `NegocioEstadoCambiado` | Reintento |
 
-El administrador ve el estado de cada alta en el panel y puede reintentar los pasos pendientes. Un negocio `alta_fallida` no es un negocio: su RUC queda libre, lo que se debe confirmar con un contador, porque la regla del documento general dice que un RUC no se reutiliza nunca.
+El administrador ve el estado de cada alta en el panel y puede reintentar los pasos pendientes. Un negocio `alta_fallida` nunca llegó a existir: su RUC queda libre y se puede volver a usar (decisión confirmada; la regla de no reutilizar aplica a los negocios que llegaron a estar activos).
 
 **Estado de un negocio (RF-48, RF-62).** Cuando el administrador suspende o da de baja un negocio, PL cambia el estado, espera la confirmación de IA por REST interno (para que las sesiones se rechacen desde ese instante) y publica el evento para las demás copias. IV rechaza las escrituras de un negocio que no esté activo aunque la petición pase por otro camino.
 
@@ -367,7 +367,7 @@ El gateway no reintenta peticiones que cambian datos; el reintento lo decide el 
 
 ### 6.3 Costo promedio (regla 2, regla 15, regla 26, decisión 4)
 
-`producto_costo` guarda, por producto: `cantidad_costeada`, `costo_promedio` (nulo si «no disponible») y el valor acumulado. Se actualiza en la misma transacción del movimiento, bloqueando su fila (`SELECT ... FOR UPDATE`), lo que serializa las entradas del mismo producto.
+`producto_costo` guarda, por producto: `cantidad_costeada`, `costo_promedio` (nulo si «no disponible») y el valor acumulado. Todos son `NUMERIC(14,2)`, incluido el promedio, como fija la regla 28; el promedio se redondea a 2 decimales en cada recálculo (riesgo aceptado: puede desviarse unos centavos con costos fraccionados). Se actualiza en la misma transacción del movimiento, bloqueando su fila (`SELECT ... FOR UPDATE`), lo que serializa las entradas del mismo producto.
 
 | Movimiento | Efecto sobre el costo promedio | Valor del movimiento |
 | --- | --- | --- |
@@ -607,9 +607,7 @@ El hito 1 se debe cerrar antes de escribir cualquier servicio de negocio, porque
 - [ ] ¿Qué proveedor de correo transaccional y de almacenamiento de objetos se usará?
 - [ ] ¿Sesión por cookie o por encabezado `Authorization`? Se decide al definir el documento de la PWA; la recomendación es la cookie HttpOnly.
 - [ ] ¿El número de venta es consecutivo por negocio o basta el identificador secuencial del esquema? Un consecutivo por negocio es más natural para el dueño pero añade un contador que serializa las ventas del negocio.
-- [ ] **Precisión del costo promedio.** La regla 28 fija 2 decimales, pero un promedio calculado y almacenado con 2 decimales acumula error. Se propone guardar el promedio internamente con 6 decimales (sin mostrarlo) y redondear a 2 decimales solo el valor de cada movimiento; requiere confirmar que no contradice la regla 28.
 - [ ] **Costo promedio con entradas sin costo.** El modelo de `cantidad_costeada` (sección 6.3) debe validarse con casos reales (entrada sin costo, venta, ajuste de costo posterior) antes de implementarlo; conviene definir con un contador el valor de la utilidad en esos casos.
-- [ ] **RUC de un alta fallida.** Si un negocio `alta_fallida` libera su RUC (sección 3.6) contradice «no se reutiliza nunca» del documento general; confirmar el criterio.
 - [ ] ¿Se cachea la introspección de sesión unos segundos si la latencia lo exige? El MVP no cachea para que la revocación sea inmediata.
 - [ ] ¿Versión exacta de Java y de Spring Boot al iniciar? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Paquete raíz y nombre del artefacto?
