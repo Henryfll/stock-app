@@ -36,3 +36,4 @@ stockapp:
     token-interno:
       clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
       emisor: gateway
+      audiencia-servicio: identidad

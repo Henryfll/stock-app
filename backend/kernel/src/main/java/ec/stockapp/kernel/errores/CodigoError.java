@@ -4,6 +4,10 @@ package ec.stockapp.kernel.errores;
  * Códigos de error estables del API. Los clientes deciden su comportamiento por el código, no por el texto.
  */
 public enum CodigoError {
+    CREDENCIALES_INVALIDAS(401, "Correo o contraseña incorrectos."),
+    CUENTA_BLOQUEADA(423, "Demasiados intentos. Intenta de nuevo en 15 minutos."),
+    CLAVE_TEMPORAL_VENCIDA(401, "La contraseña temporal venció. Pide una nueva a tu dueño."),
+    ENLACE_INVALIDO(400, "El enlace no es válido o ya venció."),
     NO_AUTENTICADO(401, "Tu sesión terminó. Ingresa de nuevo."),
     REAUTENTICACION_REQUERIDA(401, "Confirma tu identidad para continuar."),
     PERMISO_DENEGADO(403, "No tienes permiso para hacer esto."),
@@ -17,6 +21,7 @@ public enum CodigoError {
     RUC_YA_EXISTE(409, "Ya existe un negocio con ese RUC."),
     CORREO_YA_EXISTE(409, "Ese correo ya está en uso."),
     CODIGO_DUPLICADO(409, "Ese código ya está en uso."),
+    PERMISO_RESERVADO(422, "Ese permiso solo lo tiene el Dueño."),
     ULTIMO_DUENO(409, "El negocio debe conservar al menos un dueño."),
     CONFLICTO(409, "La operación entra en conflicto con el estado actual."),
     CLIENTE_DESACTUALIZADO(426, "Hay una versión nueva de la app. Recarga para continuar."),

@@ -25,6 +25,7 @@ public final class EmisorTokenInterno {
     static final String CLAIM_ESTADO = "est";
     static final String CLAIM_PERMISOS = "per";
     static final String CLAIM_LOCALES = "loc";
+    static final String CLAIM_SESION = "sid";
 
     private final ECPrivateKey clave;
     private final Clock reloj;
@@ -53,6 +54,9 @@ public final class EmisorTokenInterno {
                 .claim(CLAIM_LOCALES, contexto.locales().stream().sorted().toList());
         if (contexto.negocioId() != null) {
             claims.claim(CLAIM_NEGOCIO, contexto.negocioId());
+        }
+        if (contexto.sesionId() != null) {
+            claims.claim(CLAIM_SESION, contexto.sesionId());
         }
         if (contexto.membresiaId() != null) {
             claims.claim(CLAIM_MEMBRESIA, contexto.membresiaId());

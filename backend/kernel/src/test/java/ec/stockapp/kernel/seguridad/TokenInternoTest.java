@@ -28,7 +28,7 @@ class TokenInternoTest {
 
     private static ContextoUsuario vendedor() {
         return new ContextoUsuario(7, TipoCuenta.NEGOCIO, 42L, 99L, false, EstadoNegocio.ACTIVO,
-                Set.of("REGISTRAR_VENTAS", "VER_STOCK"), Set.of(1L, 2L));
+                Set.of("REGISTRAR_VENTAS", "VER_STOCK"), Set.of(1L, 2L), 11L);
     }
 
     @Test
@@ -47,7 +47,7 @@ class TokenInternoTest {
     @Test
     void unAdministradorNoTieneNegocio() {
         ContextoUsuario admin = new ContextoUsuario(1, TipoCuenta.ADMINISTRADOR, null, null, false, null,
-                Set.of("ALTA_NEGOCIOS"), Set.of());
+                Set.of("ALTA_NEGOCIOS"), Set.of(), null);
 
         ContextoUsuario leido = verificadorEn(T0).verificar(emisor.emitir(admin));
 

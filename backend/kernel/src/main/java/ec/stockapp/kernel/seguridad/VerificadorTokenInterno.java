@@ -65,7 +65,8 @@ public final class VerificadorTokenInterno {
                 Boolean.TRUE.equals(dueno),
                 estado == null ? null : EstadoNegocio.valueOf(estado),
                 Set.copyOf(claims.getStringListClaim(EmisorTokenInterno.CLAIM_PERMISOS)),
-                numeros(claims.getClaim(EmisorTokenInterno.CLAIM_LOCALES)));
+                numeros(claims.getClaim(EmisorTokenInterno.CLAIM_LOCALES)),
+                claims.getLongClaim(EmisorTokenInterno.CLAIM_SESION));
     }
 
     private static Set<Long> numeros(Object valor) {

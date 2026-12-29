@@ -10,6 +10,7 @@ import java.util.Set;
  * Viaja en el token interno firmado y es la única fuente del {@code negocioId} dentro de un servicio.
  *
  * @param negocioId nulo para un administrador de la plataforma
+ * @param sesionId  sesión de la petición (nulo en procesos del sistema)
  * @param permisos  nombres de permisos de rol (negocios) o de administrador
  */
 public record ContextoUsuario(
@@ -20,7 +21,8 @@ public record ContextoUsuario(
         boolean esDueno,
         EstadoNegocio estadoNegocio,
         Set<String> permisos,
-        Set<Long> locales) {
+        Set<Long> locales,
+        Long sesionId) {
 
     public ContextoUsuario {
         permisos = Set.copyOf(permisos);
@@ -29,7 +31,7 @@ public record ContextoUsuario(
 
     /** Contexto para procesos del sistema que actúan sobre un negocio (por ejemplo, la revisión nocturna). */
     public static ContextoUsuario deSistema(long negocioId) {
-        return new ContextoUsuario(0, TipoCuenta.NEGOCIO, negocioId, null, false, EstadoNegocio.ACTIVO, Set.of(), Set.of());
+        return new ContextoUsuario(0, TipoCuenta.NEGOCIO, negocioId, null, false, EstadoNegocio.ACTIVO, Set.of(), Set.of(), null);
     }
 
     public boolean tiene(Permiso permiso) {

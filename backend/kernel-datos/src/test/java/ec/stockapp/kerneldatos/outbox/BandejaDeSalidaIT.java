@@ -22,7 +22,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(classes = AppDePrueba.class)
+@SpringBootTest(classes = AppDePrueba.class,
+        properties = "spring.flyway.locations=classpath:db/kernel,classpath:db/prueba")
 class BandejaDeSalidaIT extends BaseDePruebas {
 
     @Autowired

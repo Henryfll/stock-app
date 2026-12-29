@@ -17,7 +17,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Pruebas obligatorias entre negocios (RNF-12): un negocio jamás ve ni toca datos de otro. */
-@SpringBootTest(classes = AppDePrueba.class)
+@SpringBootTest(classes = AppDePrueba.class,
+        properties = "spring.flyway.locations=classpath:db/kernel,classpath:db/prueba")
 class AislamientoPorNegocioIT extends BaseDePruebas {
 
     @Autowired
@@ -86,7 +87,7 @@ class AislamientoPorNegocioIT extends BaseDePruebas {
         assertThatThrownBy(() -> repositorio.saveAndFlush(new ProductoPrueba("Huérfano"))).isInstanceOf(RuntimeException.class);
 
         ContextoUsuario admin = new ContextoUsuario(1, ec.stockapp.kernel.seguridad.TipoCuenta.ADMINISTRADOR,
-                null, null, false, null, java.util.Set.of(), java.util.Set.of());
+                null, null, false, null, java.util.Set.of(), java.util.Set.of(), null);
         try (var ignorado = ContextoActual.usar(admin)) {
             assertThat(repositorio.findAll()).isEmpty();
             assertThatThrownBy(() -> repositorio.saveAndFlush(new ProductoPrueba("Del admin"))).isInstanceOf(RuntimeException.class);

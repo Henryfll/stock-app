@@ -2,6 +2,7 @@ package ec.stockapp.kernelweb;
 
 import ec.stockapp.kernel.seguridad.ClavesToken;
 import ec.stockapp.kernel.seguridad.VerificadorTokenInterno;
+import ec.stockapp.kernel.seguridad.VerificadorTokenServicio;
 import ec.stockapp.kernel.tiempo.RelojApp;
 import java.time.Clock;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -49,6 +50,16 @@ public class KernelWebAutoConfiguration {
         FilterRegistrationBean<FiltroContextoUsuario> registro =
                 new FilterRegistrationBean<>(new FiltroContextoUsuario(verificador, propiedades.rutasPublicas()));
         registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
+        return registro;
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "stockapp.seguridad.token-interno.audiencia-servicio")
+    FilterRegistrationBean<FiltroTokenServicio> filtroTokenServicio(PropiedadesSeguridad propiedades, Clock reloj) {
+        VerificadorTokenServicio verificador = new VerificadorTokenServicio(
+                ClavesToken.leerPublica(propiedades.clavePublica()), reloj, propiedades.audienciaServicio());
+        FilterRegistrationBean<FiltroTokenServicio> registro = new FilterRegistrationBean<>(new FiltroTokenServicio(verificador));
+        registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 5);
         return registro;
     }
 

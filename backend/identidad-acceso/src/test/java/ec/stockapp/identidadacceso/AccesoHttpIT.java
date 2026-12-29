@@ -1,0 +1,128 @@
+package ec.stockapp.identidadacceso;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ec.stockapp.identidadacceso.equipo.ServicioAlta;
+import ec.stockapp.identidadacceso.soporte.BaseIdentidadIT;
+import ec.stockapp.kernel.seguridad.EmisorTokenInterno;
+import ec.stockapp.kernel.seguridad.EmisorTokenServicio;
+import ec.stockapp.kernel.seguridad.EstadoNegocio;
+import ec.stockapp.kernel.seguridad.ContextoUsuario;
+import ec.stockapp.kernel.seguridad.TipoCuenta;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.client.RestClient;
+
+/** Las dos puertas del servicio: rutas de usuario con token interno y rutas internas con token de servicio. */
+class AccesoHttpIT extends BaseIdentidadIT {
+
+    @Value("${local.server.port}") int puerto;
+    @Autowired JdbcClient jdbc;
+    @Autowired ServicioAlta alta;
+
+    final EmisorTokenInterno usuarios = new EmisorTokenInterno(clavePrivada(), Clock.systemUTC(), Duration.ofSeconds(45), "gateway");
+    final EmisorTokenServicio servicios = new EmisorTokenServicio("gateway", clavePrivada(), Clock.systemUTC(), Duration.ofMinutes(2));
+
+    RestClient http() {
+        return RestClient.builder().baseUrl("http://localhost:" + puerto).build();
+    }
+
+    @BeforeEach
+    void limpiar() {
+        jdbc.sql("SET session_replication_role = replica").update();
+        jdbc.sql("TRUNCATE sesion, membresia_local, membresia, rol_permiso, rol, cuenta, negocio_ref, local_ref, evento_salida CASCADE").update();
+    }
+
+    private int estado(String metodo, String ruta, String cabecera, String valor, Object cuerpo) {
+        var peticion = http().method(org.springframework.http.HttpMethod.valueOf(metodo)).uri(ruta).contentType(MediaType.APPLICATION_JSON);
+        if (cabecera != null) {
+            peticion = peticion.header(cabecera, valor);
+        }
+        if (cuerpo != null) {
+            peticion = peticion.body(cuerpo);
+        }
+        return peticion.exchange((req, res) -> res.getStatusCode().value());
+    }
+
+    private String tokenUsuario(Set<String> permisos, EstadoNegocio estado) {
+        return usuarios.emitir(new ContextoUsuario(1, TipoCuenta.NEGOCIO, 1L, 1L, false, estado, permisos, Set.of(), 1L));
+    }
+
+    @Test
+    void lasRutasDeUsuarioExigenTokenInternoValido() {
+        assertThat(estado("GET", "/api/v1/equipo", null, null, null)).isEqualTo(401);
+        assertThat(estado("GET", "/api/v1/equipo", "X-Token-Interno", "basura", null)).isEqualTo(401);
+        // un token de servicio no sirve como token de usuario
+        assertThat(estado("GET", "/api/v1/equipo", "X-Token-Interno", servicios.emitir("identidad", List.of("*")), null)).isEqualTo(401);
+    }
+
+    @Test
+    void sinElPermisoReservadoNoSeAccedeAlEquipoAunqueElTokenSeaValido() {
+        String vendedor = tokenUsuario(Set.of("VER_STOCK", "REGISTRAR_VENTAS"), EstadoNegocio.ACTIVO);
+        assertThat(estado("GET", "/api/v1/equipo", "X-Token-Interno", vendedor, null)).isEqualTo(403);
+        assertThat(estado("GET", "/api/v1/roles", "X-Token-Interno", vendedor, null)).isEqualTo(403);
+        assertThat(estado("GET", "/api/v1/ingresos", "X-Token-Interno", vendedor, null)).isEqualTo(403);
+        assertThat(estado("POST", "/api/v1/duenos/1", "X-Token-Interno", vendedor, null)).isEqualTo(403);
+    }
+
+    @Test
+    void conElPermisoSePuedeLeerElEquipo() {
+        String dueno = tokenUsuario(Set.of("ADMINISTRAR_EQUIPO"), EstadoNegocio.ACTIVO);
+        assertThat(estado("GET", "/api/v1/equipo", "X-Token-Interno", dueno, null)).isEqualTo(200);
+    }
+
+    @Test
+    void unNegocioSuspendidoNoOperaAunqueElTokenSeaValido() {
+        String suspendido = tokenUsuario(Set.of("ADMINISTRAR_EQUIPO"), EstadoNegocio.SUSPENDIDO);
+        assertThat(estado("GET", "/api/v1/equipo", "X-Token-Interno", suspendido, null)).isEqualTo(403);
+    }
+
+    @Test
+    void lasRutasInternasSoloAceptanTokenDeServicioConLaOperacion() {
+        var cuerpo = new java.util.LinkedHashMap<String, Object>();
+        cuerpo.put("token", "abc");
+        assertThat(estado("POST", "/internal/sesiones/introspeccion", null, null, cuerpo)).isEqualTo(401);
+        assertThat(estado("POST", "/internal/sesiones/introspeccion", "X-Token-Servicio",
+                tokenUsuario(Set.of(), EstadoNegocio.ACTIVO), cuerpo)).isEqualTo(401);
+        assertThat(estado("POST", "/internal/sesiones/introspeccion", "X-Token-Servicio",
+                servicios.emitir("plataforma", List.of("introspeccion")), cuerpo)).isEqualTo(401);
+        // la operación no está en la lista del token
+        assertThat(estado("POST", "/internal/sesiones/introspeccion", "X-Token-Servicio",
+                servicios.emitir("identidad", List.of("login")), cuerpo)).isEqualTo(403);
+        // token correcto, sesión inexistente: llega al servicio y responde 401 de negocio
+        assertThat(estado("POST", "/internal/sesiones/introspeccion", "X-Token-Servicio",
+                servicios.emitir("identidad", List.of("introspeccion")), cuerpo)).isEqualTo(401);
+    }
+
+    @Test
+    void elAltaPorHttpDevuelveLaClaveTemporalSoloLaPrimeraVez() {
+        String token = servicios.emitir("identidad", List.of("alta"));
+        var cuerpo = java.util.Map.of("negocioId", 5, "estado", "ACTIVO", "correo", "ana@tienda.ec", "nombre", "Ana");
+        var primera = http().post().uri("/internal/altas").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON)
+                .body(cuerpo).retrieve().body(java.util.Map.class);
+        var segunda = http().post().uri("/internal/altas").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON)
+                .body(cuerpo).retrieve().body(java.util.Map.class);
+        assertThat(primera.get("yaExistia")).isEqualTo(false);
+        assertThat((String) primera.get("claveTemporal")).hasSize(12);
+        assertThat(segunda.get("yaExistia")).isEqualTo(true);
+        assertThat(segunda.get("claveTemporal")).isNull();
+    }
+
+    @Test
+    void laValidacionDevuelveProblemJsonConCodigo() {
+        String token = servicios.emitir("identidad", List.of("login"));
+        String cuerpo = http().post().uri("/internal/auth/login").header("X-Token-Servicio", token)
+                .contentType(MediaType.APPLICATION_JSON).body(java.util.Map.of("correo", "", "clave", "", "tipo", "NEGOCIO"))
+                .exchange((req, res) -> res.getStatusCode().value() + " " + res.getHeaders().getContentType() + " "
+                        + new String(res.getBody().readAllBytes()));
+        assertThat(cuerpo).startsWith("400 application/problem+json").contains("\"code\":\"VALIDACION\"");
+    }
+}

@@ -31,7 +31,6 @@ public abstract class BaseDePruebas {
             registro.add("spring.datasource.username", contenedor::getUsername);
             registro.add("spring.datasource.password", contenedor::getPassword);
         }
-        registro.add("spring.flyway.locations", () -> "classpath:db/kernel,classpath:db/prueba");
         registro.add("spring.flyway.clean-disabled", () -> "false");
         registro.add("stockapp.outbox.relevo-automatico", () -> "false");
     }

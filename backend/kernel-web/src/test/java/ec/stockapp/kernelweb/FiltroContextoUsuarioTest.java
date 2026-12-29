@@ -32,7 +32,7 @@ class FiltroContextoUsuarioTest {
             new VerificadorTokenInterno((ECPublicKey) par.getPublic(), reloj, "gateway"), List.of("/actuator/health"));
 
     private ContextoUsuario usuario(EstadoNegocio estado) {
-        return new ContextoUsuario(7, TipoCuenta.NEGOCIO, 42L, 1L, false, estado, Set.of("VER_STOCK"), Set.of(1L));
+        return new ContextoUsuario(7, TipoCuenta.NEGOCIO, 42L, 1L, false, estado, Set.of("VER_STOCK"), Set.of(1L), 3L);
     }
 
     private MockHttpServletResponse ejecutar(String ruta, String token, AtomicReference<ContextoUsuario> visto) throws Exception {
