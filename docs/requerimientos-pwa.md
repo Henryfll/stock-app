@@ -61,7 +61,7 @@ pwa/
       stock/           # entradas, bajas, transferencias, kárdex, conteos, lotes, alertas
       clientes/
       equipo/          # empleados, roles, dueños, sesiones, ingresos
-      configuracion/   # negocio, soporte, descarga de datos, baja, acciones
+      configuracion/   # negocio, descarga de datos, baja, acciones
       perfil/
   src/ngsw-config.json
   src/manifest.webmanifest
@@ -186,7 +186,6 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» es el permiso d
 | FE-76 | Ver el registro de acciones con filtros por usuario, local y fecha | RF-43, BE-82 | |
 | FE-77 | Administrar locales: crear, editar y desactivar | RF-01, BE-30 | La desactivación explica que el stock debe estar en cero |
 | FE-78 | Ver y completar la ficha del negocio; mostrar el RUC, la razón social y el tipo de contribuyente solo de lectura | RF-39, BE-31 | Cambiar el tipo de negocio no modifica productos existentes |
-| FE-79 | Dar o quitar el acceso de soporte al administrador | RF-48, BE-24 | Estado visible y reversible en cualquier momento |
 | FE-80 | Descargar la información del negocio y solicitar la baja | RF-45, BE-34 | Explica que tras la baja ya no se puede entrar a descargar los datos |
 
 ### 4.9 Plataforma técnica de la PWA

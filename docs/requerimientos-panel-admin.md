@@ -10,7 +10,7 @@ El panel es la aplicación web que usa el **equipo que opera la plataforma** (el
 
 - **Una aplicación aparte de la PWA,** con su propio dominio, sus propias sesiones y sus propias cuentas (RF-48, RNF-04). Un administrador no es un usuario de ningún negocio.
 - **Para computadora primero.** Se usa en una oficina, con teclado y pantalla grande; se adapta a una tableta, pero no se diseña para el celular. No es una PWA: no se instala ni usa service worker, para no guardar datos sensibles en el dispositivo.
-- **Más restringida que la PWA.** El administrador **no ve ni modifica datos de un negocio** salvo que un dueño le dé el acceso de soporte, y entonces solo los consulta, sin acciones de edición, y cada acceso queda registrado (RF-48).
+- **Más restringida que la PWA.** El administrador **no ve ni modifica las ventas, el stock, los productos ni los clientes de ningún negocio**, ni siquiera con permiso del dueño: no existe un modo de soporte con acceso a esos datos. Ayuda a los negocios desde las funciones de su propio panel (RF-48).
 - **Solo presentación y captura.** Toda regla, permiso y validación la hace el servidor; la interfaz guía y evita errores, pero nunca es la autoridad (RNF-12).
 
 Fuera del alcance del MVP: cobro y planes de pago (RF-72), medición de uso por negocio (RF-74), roles de soporte con permisos distintos (RF-73), alta de administradores desde la pantalla (se crean por script, RF-59), y cualquier edición de datos de un negocio.
@@ -49,7 +49,6 @@ panel-admin/
       inicio/          # resumen
       negocios/        # lista, ficha, alta, ciclo de vida
       tramites/        # recuperación, cambio de correo, cambio de dueño, corrección de datos, bajas
-      soporte/         # consulta de solo lectura de un negocio con acceso
       catalogos/       # tarifas de IVA, formas de pago, tipos de negocio, contacto
       registro/        # registro del administrador
       cuenta/          # perfil, contraseña, restablecer al otro administrador
@@ -112,18 +111,7 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 | AD-35 | Reemplazar a un dueño | RF-57, BE-22 | El dueño nuevo recibe nombre, correo y contraseña temporal; el anterior pierde el acceso al instante y se avisa a los demás dueños; ver la restricción por tipo de contribuyente en la sección 6.3 |
 | AD-36 | Atender las solicitudes de baja enviadas por los dueños, con verificación de identidad | RF-45, 60 | Al aprobarla se ejecuta AD-26; si se rechaza, se informa al solicitante |
 
-### 5.5 Soporte con acceso a los datos de un negocio
-
-| ID | Requerimiento | RF/BE | Notas |
-| --- | --- | --- | --- |
-| AD-40 | Mostrar qué negocios han dado el acceso de soporte y desde cuándo | RF-48, BE-24 | El dueño lo da y lo quita en cualquier momento y no vence solo |
-| AD-41 | Entrar a consultar un negocio con acceso, pidiendo antes el motivo de la consulta | RF-48, BE-24 | El motivo se guarda en el registro del administrador; se propone que sea obligatorio (sección 15) |
-| AD-42 | Consultar de solo lectura el stock, el kárdex y el historial de ventas del negocio | RF-48, BE-24, RF-27, 35 | Sin botones de crear, editar, anular, devolver ni ajustar; los datos vienen de los endpoints de soporte de solo lectura |
-| AD-43 | Mostrar siempre un aviso de «Modo soporte: solo lectura, cada acceso queda registrado» con el negocio consultado | RF-48 | Visible en todas las pantallas de consulta |
-| AD-44 | Perder el acceso al instante si el dueño lo quita, y avisarlo | RF-48 | La pantalla se bloquea y vuelve a la ficha del negocio |
-| AD-45 | Respetar las mismas reglas de visibilidad de costos que la PWA | RF-27, 34 | Por defecto el administrador **no** ve costos ni utilidad; ver sección 15 |
-
-### 5.6 Catálogos globales
+### 5.5 Catálogos globales
 
 | ID | Requerimiento | RF/BE | Notas |
 | --- | --- | --- | --- |
@@ -134,15 +122,14 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 | AD-54 | Definir los números de contacto y de WhatsApp de soporte | RF-48, BE-23 | Se muestran en la app de los negocios y en el mensaje de suspensión |
 | AD-55 | Ver el plan y el estado de cada negocio | RF-62 | En el MVP existe un solo plan, el gratuito; el plan se muestra pero no se cambia |
 
-### 5.7 Registro del administrador
+### 5.6 Registro del administrador
 
 | ID | Requerimiento | RF/BE | Notas |
 | --- | --- | --- | --- |
 | AD-60 | Consultar el registro de acciones del administrador con filtros por administrador, tipo de acción, negocio y fecha | RF-59, BE-26 | Solo lectura; sin editar ni borrar |
-| AD-61 | Mostrar en cada entrada quién, qué, sobre qué cuenta o negocio, cuándo, el valor anterior y el nuevo, y el motivo cuando exista | RF-59 | Cubre altas, suspensiones, reactivaciones, bajas, restablecimientos, cambios de tarifas, planes y catálogos, y cada acceso de soporte |
-| AD-62 | Una entrada de acceso de soporte muestra el negocio, el administrador, el motivo y el periodo consultado | RF-48 | |
+| AD-61 | Mostrar en cada entrada quién, qué, sobre qué cuenta o negocio, cuándo, el valor anterior y el nuevo, y el motivo cuando exista | RF-59 | Cubre altas, suspensiones, reactivaciones, bajas, restablecimientos, cambios de tarifas, planes y catálogos |
 
-### 5.8 Plataforma técnica del panel
+### 5.7 Plataforma técnica del panel
 
 | ID | Requerimiento | RF/BE | Notas |
 | --- | --- | --- | --- |
@@ -186,8 +173,8 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 - **Contraseñas temporales.** Se generan en el servidor, se muestran una sola vez, no se guardan en el registro, ni en el correo, ni en la memoria del navegador más allá de esa pantalla, y caducan a los 7 días. Se entregan por un medio distinto al de la solicitud (RF-60).
 - **Datos personales.** El panel maneja correos, cédulas y RUC de terceros; se muestran solo cuando hacen falta, no se guardan en el equipo y el registro del administrador no copia documentos (RNF-09).
 - **Política de seguridad de contenido (CSP)** estricta, sin scripts de terceros ni analítica; cabeceras de seguridad (HSTS, `X-Content-Type-Options`, política de referente); sin `bypassSecurityTrust*` ni `innerHTML` con datos externos.
-- **Solo lectura en soporte.** El panel no tiene en su código llamadas de escritura a datos de negocios, y el servidor las rechazaría igual (BE-24, BE-91). Una prueba lo comprueba.
-- **Acciones registradas.** Todo lo que cambia una cuenta, un negocio o un catálogo, y todo acceso de soporte, queda en el registro inalterable (RF-59).
+- **Sin datos de operación.** El panel no tiene pantallas ni llamadas a ventas, stock, productos ni clientes de un negocio, y el servidor no las expone en su superficie (documento del backend, sección 7.5). Una prueba lo comprueba.
+- **Acciones registradas.** Todo lo que cambia una cuenta, un negocio o un catálogo queda en el registro inalterable (RF-59).
 - Revisión de dependencias en la integración continua y bloqueo de versiones.
 
 ## 8. Manejo de errores del API
@@ -200,7 +187,6 @@ El panel decide su comportamiento por el `code` del error (`application/problem+
 | `RUC_YA_EXISTE` | Rechaza el alta y muestra el nombre del negocio que lo tiene |
 | `CORREO_YA_EXISTE` | Rechaza y muestra a qué negocio pertenece la cuenta |
 | `ULTIMO_DUENO` | Explica que el negocio debe conservar al menos un dueño |
-| `ACCESO_SOPORTE_NO_OTORGADO` | Bloquea la consulta y explica que el dueño no ha dado el acceso |
 | `REAUTENTICACION_REQUERIDA` | Pide el segundo factor y reintenta la acción |
 | `ALTA_PENDIENTE` | Muestra el avance y ofrece reintentar el paso que falló |
 | `SERVICIO_NO_DISPONIBLE` | Aviso global y reintento manual; las acciones de escritura se deshabilitan |
@@ -230,7 +216,6 @@ El documento del backend define las capacidades (BE-20 a BE-26) pero no todos lo
 | Solicitudes de baja | Listar y resolver las solicitudes enviadas por los dueños (AD-36) |
 | Contraseñas temporales | Generarlas en el servidor, mostrarlas una vez y caducar a los 7 días (AD-33) |
 | Reautenticación | Verificar un segundo factor reciente para las acciones sensibles (AD-06) |
-| Soporte de solo lectura | Endpoints de consulta de stock, kárdex y ventas de un negocio con acceso vigente, con motivo obligatorio y sin costos por defecto (AD-40 a 45) |
 | Vista previa de IVA | Cantidad de productos afectados por desactivar una tarifa (AD-51) |
 | Catálogos globales | CRUD de tarifas, formas de pago, tipos de negocio y datos de contacto (AD-50 a 54) |
 | Registro del administrador | Consulta con filtros, solo lectura (AD-60 a 62) |
@@ -240,8 +225,8 @@ El documento del backend define las capacidades (BE-20 a BE-26) pero no todos lo
 
 - **Unitarias:** validador de RUC como ayuda, generación y presentación única de contraseñas temporales, lógica de pasos del alta y del asistente de verificación.
 - **De componentes:** Testing Library sobre el alta, el asistente de trámites, las confirmaciones reforzadas y las tablas, con el API simulado desde el contrato.
-- **De extremo a extremo (Playwright):** ingreso con segundo factor, primer ingreso, alta completa, alta con fallos y reintento, suspensión y reactivación, baja con confirmación reforzada, trámite de recuperación con verificación, reemplazo de dueño de sociedad y de persona natural, consulta de soporte con y sin acceso, y pérdida del acceso durante la consulta.
-- **Solo lectura de soporte:** una prueba recorre todas las pantallas de soporte y confirma que no hay acciones de escritura ni llamadas de escritura al API.
+- **De extremo a extremo (Playwright):** ingreso con segundo factor, primer ingreso, alta completa, alta con fallos y reintento, suspensión y reactivación, baja con confirmación reforzada, trámite de recuperación con verificación, reemplazo de dueño de sociedad y de persona natural.
+- **Sin datos de operación:** una prueba recorre todas las pantallas y las llamadas al API del panel y confirma que ninguna lee ventas, stock, productos ni clientes de un negocio.
 - **Seguridad:** la sesión del panel no sirve en la PWA y viceversa, acciones sensibles sin reautenticación son rechazadas, contraseñas temporales no se repiten en pantalla ni en el registro.
 - **Accesibilidad:** axe en las pantallas principales.
 - **Contrato:** la compilación falla si el cliente generado deja de coincidir con el código.
@@ -267,13 +252,11 @@ El documento del backend define las capacidades (BE-20 a BE-26) pero no todos lo
 
 ## 14. Decisiones que ya están tomadas
 
-Estas decisiones ya están tomadas y no se vuelven a discutir aquí. Las dos primeras se tomaron al resolver los pendientes: el panel y la PWA comparten un solo espacio de trabajo de Angular, con dos aplicaciones, despliegues, dominios y sesiones separados; y el panel no se restringe por red, pero exige reautenticación con segundo factor en las acciones sensibles (AD-06). Las demás salen del documento general: solo el administrador crea, suspende, reactiva y da de baja negocios; los dueños solo pueden solicitar la baja; el administrador no ve datos de un negocio sin el acceso de soporte que da el dueño; el RUC no se corrige sin verificar documentos; el panel usa credenciales de servicio con la separación descrita en el backend (decisión 14 y sección 7.5 del documento del backend); no hay registro libre de negocios ni de administradores.
+Estas decisiones ya están tomadas y no se vuelven a discutir aquí. Las dos primeras se tomaron al resolver los pendientes: el panel y la PWA comparten un solo espacio de trabajo de Angular, con dos aplicaciones, despliegues, dominios y sesiones separados; y el panel no se restringe por red, pero exige reautenticación con segundo factor en las acciones sensibles (AD-06). Las demás salen del documento general: solo el administrador crea, suspende, reactiva y da de baja negocios; los dueños solo pueden solicitar la baja; el administrador no ve las ventas ni el stock de ningún negocio y no hay modo de soporte con acceso a esos datos (tomada al resolver los pendientes); el RUC no se corrige sin verificar documentos; el panel no accede a datos de operación de los negocios (decisión 14 y sección 7.5 del documento del backend); no hay registro libre de negocios ni de administradores.
 
 ## 15. Decisiones técnicas pendientes
 
 - [ ] ¿Tiempo de inactividad de la sesión del administrador? Se propone un valor corto (por ejemplo, 30 minutos de inactividad y un máximo de 12 horas por sesión), distinto del de los negocios.
-- [ ] ¿El motivo de una consulta de soporte es obligatorio (AD-41)? Se recomienda, para que cada acceso sea trazable.
-- [ ] ¿El administrador ve costos y utilidad de un negocio en modo soporte? Hoy se propone que no; el documento general no lo define.
 - [ ] ¿Cómo se entrega la contraseña temporal por un medio distinto al de la solicitud (llamada, mensajería)? Es un procedimiento operativo que debe documentarse con el equipo de soporte, junto con el procedimiento de verificación de identidad (RF-60).
 - [ ] ¿El número mínimo de administradores es dos y quién custodia sus accesos? Se debe definir antes del lanzamiento.
 - [ ] ¿Dominio del panel, nombre visible e identidad visual?

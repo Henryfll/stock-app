@@ -104,7 +104,7 @@ Los servicios **nunca confían en un encabezado sin firma** y no son accesibles 
 
 | Tipo | Cuándo | Reglas |
 | --- | --- | --- |
-| REST síncrono interno | Cuando se necesita la respuesta ahora: introspección de sesión, pasos del alta de un negocio, lecturas de soporte, validar locales | Tiempo límite corto, reintentos solo en operaciones idempotentes, cortacircuitos; nunca en la ruta de una venta |
+| REST síncrono interno | Cuando se necesita la respuesta ahora: introspección de sesión, pasos del alta de un negocio, validar locales | Tiempo límite corto, reintentos solo en operaciones idempotentes, cortacircuitos; nunca en la ruta de una venta |
 | Eventos asíncronos | Para avisar de algo que ya ocurrió: auditoría, correos, copias de lectura, cambios de catálogos globales | Publicados desde una bandeja de salida; entrega al menos una vez; consumidores idempotentes |
 
 **Bandeja de salida.** Cada servicio escribe sus eventos en la tabla `evento_salida` de su esquema dentro de la misma transacción que el cambio de datos. Un proceso de reenvío los lee con `FOR UPDATE SKIP LOCKED`, los publica en RabbitMQ con confirmación y los marca como enviados. Así no se pierde un evento ni se publica uno de una transacción revertida.
@@ -150,8 +150,6 @@ El administrador ve el estado de cada alta en el panel y puede reintentar los pa
 **Cierre de un local (regla 16).** Es una operación de IV: comprueba que el stock sea cero y desactiva el local en la misma transacción. IA recibe `LocalDesactivado` y deja de incluirlo en los locales efectivos de los empleados.
 
 **Cambios de tarifa de IVA (regla 23).** PL guarda el cambio y publica el evento; IV reasigna sus productos y avisa a los dueños. Hay una ventana de segundos en que los productos aún tienen la tarifa anterior; las ventas de esa ventana usan la tarifa que rige a la fecha, que IV ya conoce por su copia de tarifas.
-
-**Acceso de soporte (RF-48, BE-24).** El dueño da el acceso en PL. Para consultar datos, PL llama a un endpoint de solo lectura de IV con un token de servicio, tras registrar el acceso en su propio registro inalterable.
 
 **Descarga de información (RF-45).** PL orquesta: pide a IA e IV que generen su parte en archivos del almacenamiento de objetos y entrega al dueño un solo paquete con enlace de corta vigencia.
 
@@ -203,7 +201,6 @@ Cada fila resume lo que el backend debe exponer y garantizar. La columna «Serv.
 | BE-21 | PL | Buscar negocios por nombre, dueño o estado; suspender, reactivar y dar de baja | RF-56, 62; la baja nunca borra datos |
 | BE-22 | PL, IA | Reemplazar dueño, corregir RUC, razón social o tipo de contribuyente, y atender recuperación como trámite con verificación | RF-57, 58, 60; cada trámite guarda quién verificó qué y cuándo, sin copia de documentos |
 | BE-23 | PL | Administrar catálogos globales: formas de pago, tipos de negocio, tarifas de IVA y datos de contacto de soporte | RF-38, 40, 61, 48; cada cambio se publica como evento |
-| BE-24 | PL, IV | Consultar datos de un negocio solo si un dueño dio el acceso de soporte, en modo de solo lectura, registrando cada acceso | RF-48; el dueño puede dar y quitar el acceso en cualquier momento |
 | BE-25 | IA, PL | Proteger a los administradores con contraseña más TOTP y permitir que uno restablezca al otro | RF-59; los administradores se crean por script, sin pantalla de registro |
 | BE-26 | PL, AN | Mantener un registro del administrador que no se pueda editar ni borrar | RF-59; ver sección 7.5 |
 
@@ -309,7 +306,6 @@ erDiagram
   ROL ||--o{ ROL_PERMISO : incluye
   MEMBRESIA ||--o{ MEMBRESIA_LOCAL : asignada
   CUENTA ||--o{ SESION : abre
-  NEGOCIO ||--o{ ACCESO_SOPORTE : autoriza
   PRODUCTO ||--o{ PRESENTACION : tiene
   PRODUCTO ||--o{ CODIGO_BARRAS : identifica
   PRODUCTO ||--|| PRODUCTO_COSTO : promedia
@@ -326,7 +322,7 @@ erDiagram
 | Servicio y esquema | Tablas propias | Copias de lectura (alimentadas por eventos) |
 | --- | --- | --- |
 | `identidad-acceso` (`identidad`) | `cuenta`, `sesion`, `intento_ingreso`, `token_recuperacion`, `aceptacion_terminos`, `membresia`, `membresia_local`, `rol`, `rol_permiso`, `permiso`, `preferencia_cuenta` | `negocio_estado_ref`, `local_ref` |
-| `plataforma` (`plataforma`) | `negocio`, `solicitud_baja`, `alta_negocio` (saga), `tarifa_iva`, `forma_pago`, `tipo_negocio`, `tipo_negocio_categoria`, `parametro_plataforma`, `acceso_soporte`, `tramite_soporte`, `aceptacion_aviso`, `registro_admin_local` | — |
+| `plataforma` (`plataforma`) | `negocio`, `solicitud_baja`, `alta_negocio` (saga), `tarifa_iva`, `forma_pago`, `tipo_negocio`, `tipo_negocio_categoria`, `parametro_plataforma`, `tramite_soporte`, `aceptacion_aviso`, `registro_admin_local` | — |
 | `inventario-ventas` (`inventario`) | `local`, `producto`, `categoria`, `unidad`, `presentacion`, `codigo_barras`, `secuencia_codigo`, `lote`, `saldo`, `producto_costo`, `documento`, `documento_linea`, `movimiento_kardex`, `conteo`, `conteo_linea`, `venta`, `venta_linea`, `venta_anulacion`, `contador_negocio`, `devolucion`, `devolucion_linea`, `cliente`, `carga_excel` | `tarifa_iva_ref`, `forma_pago_ref`, `tipo_negocio_ref`, `negocio_estado_ref` |
 | `auditoria-notificaciones` (`auditoria`) | `registro_accion`, `registro_admin`, `correo_pendiente` | — |
 | Todos | `evento_salida`, `evento_procesado`, `shedlock` | — |
@@ -424,7 +420,7 @@ Una transferencia es un documento con dos movimientos vinculados, la salida del 
 - Los permisos viven como constantes en el código de `identidad-acceso` (el catálogo solo cambia con una nueva versión de la app) y se siembran en la tabla `permiso`. Para que los demás servicios los conozcan sin duplicarlos, las constantes están en el módulo compartido `kernel`.
 - La introspección devuelve los permisos y locales vigentes de la membresía; el gateway los incluye en el token interno. Por eso un cambio de rol rige desde la siguiente petición.
 - Cada caso de uso declara el permiso que exige con una anotación (`@RequierePermiso(VENTAS_ANULAR)`) evaluada por un componente central del `kernel`, y valida el **alcance de local**: el empleado solo opera en sus locales asignados.
-- Los permisos reservados al dueño (equipo, roles, dueños, soporte, registros, configuración, descarga y baja) están marcados como tales y el servicio de roles impide asignarlos a otro rol.
+- Los permisos reservados al dueño (equipo, roles, dueños, registros, configuración, descarga y baja) están marcados como tales y el servicio de roles impide asignarlos a otro rol.
 - Pruebas automáticas recorren la matriz de permisos por rol y por endpoint, y buscan elevación de privilegios (RNF-12).
 
 ### 7.3 Aislamiento entre negocios (decisión 13, RNF-06)
@@ -448,11 +444,15 @@ Los permisos y el aislamiento se controlan **solo en la aplicación**: no hay se
 
 ### 7.5 Panel del administrador (decisión 14)
 
-La decisión 14 aceptó que el panel use acceso completo. En microservicios ese riesgo se reduce sin cambiar la decisión: el panel no tiene credenciales de base de datos de los demás servicios. PL consulta los datos de un negocio solo a través de endpoints `/internal/soporte/**` de solo lectura de IV e IA, que usan un rol de base de datos de **solo lectura** y exigen un acceso de soporte vigente que PL ya registró. Una prueba falla si un controlador de PL llama a un endpoint de otro servicio sin pasar por ese camino. Cada acceso queda en el registro inalterable del administrador.
+El administrador **no tiene acceso a las ventas ni al stock de ningún negocio**, y no existe un modo de soporte con acceso a esos datos: ayuda a los negocios desde las funciones de su panel (alta, estados, trámites con verificación de identidad, correcciones de la ficha y catálogos). Por eso:
+
+- `plataforma` solo guarda y consulta fichas, estados, planes, trámites y catálogos; no hay endpoints `/internal/soporte/**` ni rol de lectura sobre `inventario`.
+- Las únicas llamadas de `plataforma` a otros servicios son las del alta (crear cuenta, local y categorías), los cambios de cuenta de un trámite verificado, el cambio de estado y la exportación solicitada por un dueño.
+- Una prueba falla si un controlador de la superficie `/admin/api/v1/**` expone datos de ventas, stock, productos o clientes.
 
 ### 7.6 Registros inalterables
 
-`registro_accion` y `registro_admin` (en `auditoria`), `acceso_soporte` (en `plataforma`) y `intento_ingreso` (en `identidad`) son de solo inserción, con las mismas protecciones que el kárdex. El registro del administrador incluye las altas, suspensiones, reactivaciones, bajas, restablecimientos, cambios de tarifas, planes y catálogos, y cada acceso de soporte (RF-59). Los datos personales no se copian a los registros más de lo necesario (RNF-09). Como los registros de acciones llegan por eventos con entrega al menos una vez, el consumidor es idempotente y no hay pérdida ni duplicados.
+`registro_accion` y `registro_admin` (en `auditoria`) e `intento_ingreso` (en `identidad`) son de solo inserción, con las mismas protecciones que el kárdex. El registro del administrador incluye las altas, suspensiones, reactivaciones, bajas, restablecimientos, y cambios de tarifas, planes y catálogos (RF-59). Los datos personales no se copian a los registros más de lo necesario (RNF-09). Como los registros de acciones llegan por eventos con entrega al menos una vez, el consumidor es idempotente y no hay pérdida ni duplicados.
 
 ### 7.7 Otros controles
 
@@ -593,7 +593,7 @@ Cada hito termina con pruebas en verde y se puede demostrar con la API.
 1. **Cimientos.** Repositorio multimódulo, integración continua, `docker compose`, `kernel` (dinero, cantidades, reloj, errores, token interno, bandeja de salida y consumidor idempotente), filtro obligatorio por negocio con su prueba de acceso cruzado, roles de base por servicio, trazas y correlación.
 2. **Gateway e `identidad-acceso`.** Cuentas, sesiones, introspección, token interno, bloqueo, recuperación, roles, permisos, equipo y registro de ingresos.
 3. **`auditoria-notificaciones`.** Registro de acciones y envío de correos desde eventos (se necesita pronto para la recuperación de acceso).
-4. **`plataforma`.** Administradores con 2FA, catálogos globales, tarifas, alta de negocios con su saga (con un `inventario-ventas` mínimo para crear locales), soporte y registro del administrador.
+4. **`plataforma`.** Administradores con 2FA, catálogos globales, tarifas, alta de negocios con su saga (con un `inventario-ventas` mínimo para crear locales), trámites de soporte y registro del administrador.
 5. **`inventario-ventas`: catálogo.** Locales, productos, categorías, unidades, presentaciones, códigos y búsqueda.
 6. **`inventario-ventas`: inventario.** Kárdex, saldos, costo promedio, lotes, entradas, bajas, transferencias, conteos y la revisión nocturna, con las pruebas de concurrencia y de propiedades.
 7. **`inventario-ventas`: ventas y clientes.** Venta con IVA y descuentos, devoluciones, anulaciones, historial, panel y clientes.
