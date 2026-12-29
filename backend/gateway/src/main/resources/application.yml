@@ -9,6 +9,10 @@ spring:
           default-filters:
             - RemoveRequestHeader=X-Token-Servicio
           routes:
+            - id: auditoria
+              uri: ${AUDITORIA_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/auditoria/**
             - id: identidad
               uri: ${IDENTIDAD_URL:http://localhost:8081}
               predicates:

@@ -1,10 +1,21 @@
 spring:
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PUERTO:1025}
+    username: ${SMTP_USUARIO:}
+    password: ${SMTP_CLAVE:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
   application:
     name: auditoria-notificaciones
   datasource:
     # Rol de aplicación: solo DML sobre su esquema. Nunca el rol de migraciones.
     url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
     username: ${DB_USUARIO:auditoria_app}
+    hikari:
+      # El rol de aplicación no tiene esquema propio en su search_path: se fija aquí para el SQL sin calificar.
+      connection-init-sql: SET search_path TO auditoria
     password: ${DB_CLAVE:auditoria_app}
   jpa:
     open-in-view: false
@@ -24,6 +35,10 @@ spring:
 server:
   port: ${PUERTO:8084}
 management:
+  health:
+    mail:
+      # Un proveedor de correo caído no saca al servicio de rotación: los correos se reintentan.
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -37,3 +52,10 @@ stockapp:
     token-interno:
       clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
       emisor: gateway
+      audiencia-servicio: auditoria
+  correo:
+    # smtp en desarrollo (Mailpit) y en AWS (SES por SMTP); "registro" solo escribe en el log
+    modo: ${CORREO_MODO:smtp}
+    remitente: ${CORREO_REMITENTE:no-responder@stockapp.ec}
+    maximo-intentos: 5
+    intervalo-ms: 5000

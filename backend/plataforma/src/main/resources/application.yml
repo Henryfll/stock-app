@@ -5,6 +5,9 @@ spring:
     # Rol de aplicación: solo DML sobre su esquema. Nunca el rol de migraciones.
     url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
     username: ${DB_USUARIO:plataforma_app}
+    hikari:
+      # El rol de aplicación no tiene esquema propio en su search_path: se fija aquí para el SQL sin calificar.
+      connection-init-sql: SET search_path TO plataforma
     password: ${DB_CLAVE:plataforma_app}
   jpa:
     open-in-view: false

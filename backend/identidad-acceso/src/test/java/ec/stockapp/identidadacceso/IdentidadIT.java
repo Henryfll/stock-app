@@ -513,4 +513,41 @@ class IdentidadIT extends BaseIdentidadIT {
         assertThat(fallo(() -> autenticacion.restablecerConToken(enlace.substring(enlace.indexOf("token=") + 6), "Nueva-Clave-9876")).codigo())
                 .isEqualTo(CodigoError.ENLACE_INVALIDO);
     }
+
+    // ---------- Contrato de eventos con auditoria-notificaciones ----------
+
+    @Test
+    void losEventosQueEmiteIdentidadCumplenElContratoDeLosConsumidores() throws Exception {
+        var d = negocioConDueno(1, "ana@tienda.ec");
+        long rolVendedor = jdbc.sql("SELECT id FROM rol WHERE negocio_id = 1 AND nombre = 'Vendedor'").query(Long.class).single();
+        var emp = como(d, () -> equipo.crearEmpleado("luis@tienda.ec", "Luis", null, rolVendedor, Set.of(11L)));
+        como(d, () -> { equipo.cambiarCorreo(emp.membresiaId(), "luis2@tienda.ec"); return null; });
+        como(d, () -> { equipo.nombrarDueno(emp.membresiaId()); return null; });
+        for (int i = 0; i < 5; i++) {
+            fallo(() -> autenticacion.iniciarSesion("luis2@tienda.ec", "mal-intento-123", "NEGOCIO", "1.1.1.1", "x"));
+        }
+        autenticacion.solicitarRecuperacion("ana@tienda.ec");
+
+        var eventos = jdbc.sql("SELECT tipo, datos::text AS datos FROM evento_salida").query().listOfRows();
+        assertThat(eventos).isNotEmpty();
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        java.util.Set<String> plantillasVistas = new java.util.HashSet<>();
+        for (var fila : eventos) {
+            String tipo = (String) fila.get("tipo");
+            var datos = json.readTree((String) fila.get("datos"));
+            var obligatorias = ec.stockapp.contratos.eventos.ContratosDeDatos.CLAVES_OBLIGATORIAS.get(tipo);
+            assertThat(obligatorias).as("tipo sin contrato: " + tipo).isNotNull();
+            for (String clave : obligatorias) {
+                assertThat(datos.has(clave)).as(tipo + " debe llevar " + clave).isTrue();
+            }
+            if (tipo.equals("CorreoSolicitado")) {
+                String plantilla = datos.get("plantilla").asString();
+                plantillasVistas.add(plantilla);
+                for (String clave : ec.stockapp.contratos.eventos.ContratosDeDatos.DATOS_DE_PLANTILLA.get(plantilla)) {
+                    assertThat(datos.get("datos").has(clave)).as(plantilla + " debe llevar " + clave).isTrue();
+                }
+            }
+        }
+        assertThat(plantillasVistas).contains("recuperar-acceso", "cuenta-bloqueada", "correo-cambiado", "dueno-nombrado");
+    }
 }

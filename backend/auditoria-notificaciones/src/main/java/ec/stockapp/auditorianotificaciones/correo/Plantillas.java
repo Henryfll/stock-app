@@ -1,0 +1,56 @@
+package ec.stockapp.auditorianotificaciones.correo;
+
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.stereotype.Component;
+
+/**
+ * Plantillas de correo en texto plano (sin HTML: no hay nada que inyectar). Cada plantilla declara los datos que
+ * necesita; si falta alguno, el correo no se envía a medias.
+ */
+@Component
+public class Plantillas {
+
+    public record Mensaje(String asunto, String cuerpo) {
+    }
+
+    private record Plantilla(String asunto, String cuerpo, String... requeridos) {
+    }
+
+    private static final Map<String, Plantilla> TODAS = Map.of(
+            "recuperar-acceso", new Plantilla("Recupera el acceso a tu cuenta",
+                    "Recibimos una solicitud para recuperar el acceso a tu cuenta.\n\nUsa este enlace (vale {vigenciaMinutos} minutos y solo sirve una vez):\n{enlace}\n\nSi no fuiste tú, ignora este correo: tu contraseña no cambia.",
+                    "enlace", "vigenciaMinutos"),
+            "cuenta-bloqueada", new Plantilla("Una cuenta de tu negocio fue bloqueada",
+                    "La cuenta {cuentaBloqueada} se bloqueó {minutos} minutos por varios intentos fallidos de ingreso.\n\nSi no fue alguien de tu equipo, considera restablecer su contraseña.",
+                    "cuentaBloqueada", "minutos"),
+            "correo-cambiado", new Plantilla("Cambiaron el correo de tu cuenta",
+                    "El correo de tu cuenta ahora es {correoNuevo}. Este correo ya no recibirá avisos.\n\nSi no esperabas este cambio, comunícate con el dueño de tu negocio.",
+                    "correoNuevo"),
+            "dueno-nombrado", new Plantilla("Hay un nuevo dueño en tu negocio",
+                    "{cuenta} ahora es dueño de tu negocio.", "cuenta"),
+            "dueno-quitado", new Plantilla("Un dueño dejó de serlo en tu negocio",
+                    "{cuenta} ya no es dueño de tu negocio.", "cuenta"));
+
+    public Optional<Mensaje> generar(String plantilla, Map<String, Object> datos) {
+        Plantilla p = TODAS.get(plantilla);
+        if (p == null) {
+            return Optional.empty();
+        }
+        for (String requerido : p.requeridos()) {
+            if (datos == null || datos.get(requerido) == null) {
+                return Optional.empty();
+            }
+        }
+        String cuerpo = p.cuerpo();
+        for (Map.Entry<String, Object> e : datos.entrySet()) {
+            cuerpo = cuerpo.replace("{" + e.getKey() + "}", limpiar(String.valueOf(e.getValue())));
+        }
+        return Optional.of(new Mensaje(p.asunto(), cuerpo));
+    }
+
+    /** Los datos vienen de otros servicios: se quitan saltos de línea para que no puedan fabricar párrafos falsos. */
+    private static String limpiar(String texto) {
+        return texto.replace("\r", " ").replace("\n", " ");
+    }
+}

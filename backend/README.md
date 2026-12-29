@@ -1,4 +1,4 @@
-# Backend — microservicios (hitos 1 y 2)
+# Backend — microservicios (hitos 1 a 3)
 
 Requisitos y decisiones: [`../docs/requerimientos-backend.md`](../docs/requerimientos-backend.md).
 Nombres de paquete y artefactos (`ec.stockapp`, `stock-app-*`) son provisionales.
@@ -71,6 +71,24 @@ java -cp kernel/target/classes:<nimbus-jose-jwt.jar> ec.stockapp.kernel.segurida
 Pendiente de este hito: TOTP del administrador y su registro (hito 4, junto con `plataforma`); el consumo real de
 eventos desde RabbitMQ (hoy se aplican por `/internal/referencias/**`, con la misma lógica idempotente).
 
-## Siguiente: hito 3
+## Hito 3: auditoria-notificaciones
 
-`auditoria-notificaciones`: registro de acciones y envío de correos desde los eventos que ya emite identidad.
+- **Registro de acciones** (`registro_accion`) y **registro del administrador** (`registro_admin`): de solo
+  inserción (disparadores y, con los roles reales, sin permiso de UPDATE/DELETE para `auditoria_app`), con un
+  identificador de evento único para que un evento entregado dos veces no se duplique.
+- **Consulta** `GET /api/v1/auditoria/acciones` con filtros de fecha, actor y acción; exige el permiso reservado
+  `VER_REGISTRO_DE_ACCIONES` y toma el negocio del token interno, nunca de los parámetros.
+- **Correos:** el evento solo encola; un proceso aparte envía por SMTP (Mailpit en local, SES por SMTP en AWS) con
+  reintentos de 2, 4, 8 y 16 minutos y, al enviar o agotar intentos, borra los datos (pueden llevar un enlace con
+  secreto). Las plantillas son texto plano y exigen todos sus datos.
+- **Contrato de eventos** compartido en `contratos` (`ContratosDeDatos`): identidad prueba que lo que emite lo
+  cumple y auditoría prueba que sus plantillas piden exactamente esos datos.
+- El servicio recibe eventos por `POST /internal/eventos` (token de servicio, operación `eventos`), la misma lógica
+  que usará el consumidor de RabbitMQ.
+
+Pendiente: el transporte real por RabbitMQ (publicador del relevo y consumidores). No se pudo probar aquí por falta de
+Docker; hasta entonces los eventos solo llegan por el puente HTTP.
+
+## Siguiente: hito 4
+
+`plataforma`: administradores con TOTP, catálogos globales, alta de negocios con su saga y registro del administrador.
