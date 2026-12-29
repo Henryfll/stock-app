@@ -64,11 +64,11 @@ public class KernelWebAutoConfiguration {
     }
 
     @Bean
-    WebMvcConfigurer configuradorDePermisos() {
+    WebMvcConfigurer configuradorDePermisos(Clock reloj) {
         return new WebMvcConfigurer() {
             @Override
             public void addInterceptors(InterceptorRegistry registro) {
-                registro.addInterceptor(new InterceptorPermisos());
+                registro.addInterceptor(new InterceptorPermisos(reloj));
             }
         };
     }

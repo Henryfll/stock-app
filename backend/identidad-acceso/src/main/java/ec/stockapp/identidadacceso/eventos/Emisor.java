@@ -32,6 +32,15 @@ public class Emisor {
         registrar(TiposEvento.ACCION_REGISTRADA, negocioId, datos);
     }
 
+    /** Acción del administrador para su registro inalterable (RF-59). */
+    public void accionAdmin(Long adminCuentaId, Long negocioId, String accion, Map<String, Object> detalle) {
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("adminCuentaId", adminCuentaId);
+        datos.put("accion", accion);
+        datos.put("detalle", detalle);
+        registrar(TiposEvento.ACCION_ADMIN_REGISTRADA, negocioId, datos);
+    }
+
     /** Pide a auditoria-notificaciones que envíe un correo (el enlace o la clave nunca se guardan en el evento). */
     public void correo(Long negocioId, String plantilla, String destinatario, Map<String, Object> datos) {
         Map<String, Object> cuerpo = new LinkedHashMap<>();

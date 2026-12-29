@@ -112,4 +112,17 @@ class TokenInternoTest {
         assertThat(ContextoActual.actual()).isEmpty();
         assertThatThrownBy(ContextoActual::requerido).isInstanceOf(ErrorNegocio.class);
     }
+
+    @Test
+    void laReautenticacionDelAdministradorViajaYCaduca() {
+        long hasta = T0.plusSeconds(300).getEpochSecond();
+        ContextoUsuario admin = new ContextoUsuario(1, TipoCuenta.ADMINISTRADOR, null, null, false, null, Set.of(), Set.of(), 2L, hasta);
+
+        ContextoUsuario leido = verificadorEn(T0).verificar(emisor.emitir(admin));
+
+        assertThat(leido.reautenticadaHasta()).isEqualTo(hasta);
+        assertThat(leido.reautenticadoEn(T0.plusSeconds(299))).isTrue();
+        assertThat(leido.reautenticadoEn(T0.plusSeconds(301))).isFalse();
+        assertThat(vendedor().reautenticadoEn(T0)).isFalse();
+    }
 }

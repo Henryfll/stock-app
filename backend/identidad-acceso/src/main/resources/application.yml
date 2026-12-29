@@ -41,3 +41,7 @@ stockapp:
       clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
       emisor: gateway
       audiencia-servicio: identidad
+  totp:
+    # 32 bytes en Base64 (java ec.stockapp.kernel.seguridad.GenerarClaves --cifrado); del gestor de secretos en producción
+    clave-cifrado: ${TOTP_CLAVE_CIFRADO:}
+    emisor: StockApp

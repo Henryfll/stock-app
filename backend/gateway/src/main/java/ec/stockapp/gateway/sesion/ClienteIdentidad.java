@@ -20,7 +20,7 @@ public class ClienteIdentidad {
 
     public record Introspeccion(long sesionId, long cuentaId, String tipo, String nombre, Long negocioId, Long membresiaId,
             boolean esDueno, String estadoNegocio, Set<String> permisos, Set<Long> locales, boolean claveTemporal,
-            boolean terminosPendientes) {
+            boolean terminosPendientes, Long reautenticadaHasta) {
     }
 
     public record ResultadoLogin(String token, boolean claveTemporal, boolean terminosPendientes, String tipo) {
@@ -51,15 +51,30 @@ public class ClienteIdentidad {
                 .onErrorMap(e -> !(e instanceof ErrorNegocio), e -> new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE));
     }
 
-    public Mono<ResultadoLogin> iniciarSesion(String correo, String clave, String tipo, String ip, String dispositivo) {
+    public Mono<ResultadoLogin> iniciarSesion(String correo, String clave, String codigo, String tipo, String ip, String dispositivo) {
         Map<String, Object> cuerpo = new HashMap<>();
         cuerpo.put("correo", correo);
         cuerpo.put("clave", clave);
+        cuerpo.put("codigo", codigo);
         cuerpo.put("tipo", tipo);
         cuerpo.put("ip", ip);
         cuerpo.put("dispositivo", dispositivo);
         return post("/internal/auth/login").bodyValue(cuerpo)
                 .exchangeToMono(r -> r.statusCode().isError() ? error(r) : r.bodyToMono(ResultadoLogin.class))
+                .onErrorMap(e -> !(e instanceof ErrorNegocio), e -> new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE));
+    }
+
+    /** Confirma de nuevo la identidad del administrador; devuelve hasta cuándo vale (segundos desde 1970). */
+    public Mono<Long> reautenticar(String token, String clave, String codigo, String ip) {
+        Map<String, Object> cuerpo = new HashMap<>();
+        cuerpo.put("token", token);
+        cuerpo.put("clave", clave);
+        cuerpo.put("codigo", codigo);
+        cuerpo.put("ip", ip);
+        return post("/internal/sesiones/reautenticar").bodyValue(cuerpo)
+                .exchangeToMono(r -> r.statusCode().isError() ? error(r)
+                        : r.bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() { })
+                                .map(m -> ((Number) m.get("reautenticadaHasta")).longValue()))
                 .onErrorMap(e -> !(e instanceof ErrorNegocio), e -> new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE));
     }
 

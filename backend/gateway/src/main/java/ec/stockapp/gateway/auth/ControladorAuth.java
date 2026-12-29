@@ -28,7 +28,10 @@ import reactor.core.publisher.Mono;
 @RequestMapping("${stockapp.gateway.prefijo-api:/api/}v1")
 public class ControladorAuth {
 
-    public record Ingreso(String correo, String clave) {
+    public record Ingreso(String correo, String clave, String codigo) {
+    }
+
+    public record Reautenticacion(String clave, String codigo) {
     }
 
     public record Recuperacion(String correo) {
@@ -66,7 +69,7 @@ public class ControladorAuth {
             return Mono.error(new ErrorNegocio(CodigoError.DEMASIADAS_PETICIONES));
         }
         String dispositivo = intercambio.getRequest().getHeaders().getFirst("User-Agent");
-        return identidad.iniciarSesion(cuerpo.correo().trim(), cuerpo.clave(), propiedades.tipoCuenta(), ip(intercambio), dispositivo)
+        return identidad.iniciarSesion(cuerpo.correo().trim(), cuerpo.clave(), cuerpo.codigo(), propiedades.tipoCuenta(), ip(intercambio), dispositivo)
                 .map(r -> {
                     ResponseCookie cookie = ResponseCookie.from(propiedades.nombreCookie(), r.token()).httpOnly(true)
                             .secure(propiedades.cookieSegura()).sameSite("Lax").path("/").build();
@@ -74,6 +77,26 @@ public class ControladorAuth {
                             .<Map<String, Object>>body(Map.of("claveTemporal", r.claveTemporal(),
                                     "terminosPendientes", r.terminosPendientes()));
                 });
+    }
+
+    /** Solo el panel del administrador: confirma contraseña y TOTP para las acciones sensibles (AD-06). */
+    @PostMapping("/auth/reautenticar")
+    public Mono<Map<String, Object>> reautenticar(@RequestBody Reautenticacion cuerpo, ServerWebExchange intercambio) {
+        if (!propiedades.esAdmin()) {
+            return Mono.error(new ErrorNegocio(CodigoError.PERMISO_DENEGADO));
+        }
+        HttpCookie cookie = intercambio.getRequest().getCookies().getFirst(propiedades.nombreCookie());
+        if (cookie == null) {
+            return Mono.error(new ErrorNegocio(CodigoError.NO_AUTENTICADO));
+        }
+        if (cuerpo.clave() == null || cuerpo.clave().isBlank() || cuerpo.codigo() == null || cuerpo.codigo().isBlank()) {
+            return Mono.error(new ErrorNegocio(CodigoError.VALIDACION, "Escribe tu contraseña y el código de tu aplicación."));
+        }
+        if (!limite.permitir("reautenticar:" + ip(intercambio), INTENTOS_LOGIN_POR_MINUTO)) {
+            return Mono.error(new ErrorNegocio(CodigoError.DEMASIADAS_PETICIONES));
+        }
+        return identidad.reautenticar(cookie.getValue(), cuerpo.clave(), cuerpo.codigo(), ip(intercambio))
+                .map(hasta -> Map.<String, Object>of("reautenticadaHasta", hasta));
     }
 
     @PostMapping("/auth/logout")

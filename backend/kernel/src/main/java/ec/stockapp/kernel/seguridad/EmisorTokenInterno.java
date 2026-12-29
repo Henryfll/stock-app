@@ -26,6 +26,7 @@ public final class EmisorTokenInterno {
     static final String CLAIM_PERMISOS = "per";
     static final String CLAIM_LOCALES = "loc";
     static final String CLAIM_SESION = "sid";
+    static final String CLAIM_REAUTENTICADA = "rea";
 
     private final ECPrivateKey clave;
     private final Clock reloj;
@@ -57,6 +58,9 @@ public final class EmisorTokenInterno {
         }
         if (contexto.sesionId() != null) {
             claims.claim(CLAIM_SESION, contexto.sesionId());
+        }
+        if (contexto.reautenticadaHasta() != null) {
+            claims.claim(CLAIM_REAUTENTICADA, contexto.reautenticadaHasta());
         }
         if (contexto.membresiaId() != null) {
             claims.claim(CLAIM_MEMBRESIA, contexto.membresiaId());

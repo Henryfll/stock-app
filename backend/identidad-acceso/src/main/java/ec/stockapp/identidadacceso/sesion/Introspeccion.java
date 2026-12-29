@@ -15,5 +15,6 @@ public record Introspeccion(
         Set<String> permisos,
         Set<Long> locales,
         boolean claveTemporal,
-        boolean terminosPendientes) {
+        boolean terminosPendientes,
+        Long reautenticadaHasta) {
 }

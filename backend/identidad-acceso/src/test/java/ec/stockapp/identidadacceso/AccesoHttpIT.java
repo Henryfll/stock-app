@@ -125,4 +125,28 @@ class AccesoHttpIT extends BaseIdentidadIT {
                         + new String(res.getBody().readAllBytes()));
         assertThat(cuerpo).startsWith("400 application/problem+json").contains("\"code\":\"VALIDACION\"");
     }
+
+    // ---------- Superficie del administrador ----------
+
+    private String tokenAdmin(Long reautenticadaHasta) {
+        return usuarios.emitir(new ContextoUsuario(1, TipoCuenta.ADMINISTRADOR, null, null, false, null, Set.of(), Set.of(), 1L, reautenticadaHasta));
+    }
+
+    @Test
+    void lasRutasDelAdministradorSonSoloDeAdministradores() {
+        assertThat(estado("GET", "/admin/api/v1/administradores", null, null, null)).isEqualTo(401);
+        assertThat(estado("GET", "/admin/api/v1/administradores", "X-Token-Interno", tokenUsuario(Set.of("ADMINISTRAR_EQUIPO"), EstadoNegocio.ACTIVO), null))
+                .as("un dueño no entra a la superficie del administrador").isEqualTo(403);
+        assertThat(estado("GET", "/admin/api/v1/administradores", "X-Token-Interno", tokenAdmin(null), null)).isEqualTo(200);
+    }
+
+    @Test
+    void restablecerExigeReautenticacionVigente() {
+        long ahora = java.time.Instant.now().getEpochSecond();
+        assertThat(estado("POST", "/admin/api/v1/administradores/99/restablecer", "X-Token-Interno", tokenAdmin(null), null)).isEqualTo(401);
+        assertThat(estado("POST", "/admin/api/v1/administradores/99/restablecer", "X-Token-Interno", tokenAdmin(ahora - 10), null))
+                .as("reautenticación vencida").isEqualTo(401);
+        // vigente: llega a la lógica (el administrador 99 no existe)
+        assertThat(estado("POST", "/admin/api/v1/administradores/99/restablecer", "X-Token-Interno", tokenAdmin(ahora + 120), null)).isEqualTo(404);
+    }
 }

@@ -122,7 +122,7 @@ public class FiltroDeSesion implements WebFilter, Ordered {
                     i.claveTemporal() ? CodigoError.CAMBIO_CONTRASENA_REQUERIDO : CodigoError.TERMINOS_PENDIENTES);
         }
         ContextoUsuario contexto = new ContextoUsuario(i.cuentaId(), TipoCuenta.valueOf(i.tipo()), i.negocioId(), i.membresiaId(),
-                i.esDueno(), estado, i.permisos(), i.locales(), i.sesionId());
+                i.esDueno(), estado, i.permisos(), i.locales(), i.sesionId(), i.reautenticadaHasta());
         intercambio.getAttributes().put(ATRIBUTO_CONTEXTO, contexto);
         intercambio.getAttributes().put(ATRIBUTO_INTROSPECCION, i);
         return cadena.filter(intercambio);

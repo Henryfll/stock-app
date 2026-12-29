@@ -2,6 +2,7 @@ package ec.stockapp.identidadacceso.web;
 
 import ec.stockapp.contratos.eventos.SobreEvento;
 import ec.stockapp.identidadacceso.cuenta.ServicioAutenticacion;
+import ec.stockapp.identidadacceso.administradores.ServicioAdministradores;
 import ec.stockapp.identidadacceso.equipo.ServicioAlta;
 import ec.stockapp.identidadacceso.equipo.ServicioReferencias;
 import ec.stockapp.identidadacceso.sesion.Introspeccion;
@@ -21,10 +22,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/internal")
 public class ControladorInterno {
 
-    public record LoginPeticion(@NotBlank String correo, @NotBlank String clave, @NotBlank String tipo, String ip, String dispositivo) {
+    public record LoginPeticion(@NotBlank String correo, @NotBlank String clave, @NotBlank String tipo, String codigo, String ip, String dispositivo) {
     }
 
     public record TokenPeticion(@NotBlank String token) {
+    }
+
+    public record ReautenticarPeticion(@NotBlank String token, @NotBlank String clave, String codigo, String ip) {
+    }
+
+    public record AdministradorPeticion(@NotBlank String correo, @NotBlank String nombre) {
     }
 
     public record RecuperacionPeticion(@NotBlank String correo) {
@@ -41,25 +48,43 @@ public class ControladorInterno {
     private final ServicioSesiones sesiones;
     private final ServicioAlta alta;
     private final ServicioReferencias referencias;
+    private final ServicioAdministradores administradores;
 
     public ControladorInterno(ServicioAutenticacion autenticacion, ServicioSesiones sesiones, ServicioAlta alta,
-            ServicioReferencias referencias) {
+            ServicioReferencias referencias, ServicioAdministradores administradores) {
         this.autenticacion = autenticacion;
         this.sesiones = sesiones;
         this.alta = alta;
         this.referencias = referencias;
+        this.administradores = administradores;
     }
 
     @PostMapping("/auth/login")
     public ServicioAutenticacion.ResultadoLogin login(@Valid @RequestBody LoginPeticion p, HttpServletRequest req) {
         FiltroTokenServicio.exigir(req, "login");
-        return autenticacion.iniciarSesion(p.correo(), p.clave(), p.tipo(), p.ip(), p.dispositivo());
+        return autenticacion.iniciarSesion(p.correo(), p.clave(), p.codigo(), p.tipo(), p.ip(), p.dispositivo());
     }
 
     @PostMapping("/sesiones/introspeccion")
     public Introspeccion introspeccion(@Valid @RequestBody TokenPeticion p, HttpServletRequest req) {
         FiltroTokenServicio.exigir(req, "introspeccion");
         return sesiones.introspeccionar(p.token());
+    }
+
+    /** Confirma de nuevo la identidad del administrador de la sesión; devuelve hasta cuándo vale (segundos desde 1970). */
+    @PostMapping("/sesiones/reautenticar")
+    public java.util.Map<String, Object> reautenticar(@Valid @RequestBody ReautenticarPeticion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "reautenticar");
+        Introspeccion i = sesiones.introspeccionar(p.token());
+        long hasta = autenticacion.reautenticar(i.cuentaId(), i.sesionId(), p.clave(), p.codigo(), p.ip());
+        return java.util.Map.of("reautenticadaHasta", hasta);
+    }
+
+    /** Alta de un administrador por script (sin pantalla de registro): la contraseña temporal y el enlace TOTP salen una sola vez. */
+    @PostMapping("/administradores")
+    public ServicioAdministradores.AdministradorNuevo crearAdministrador(@Valid @RequestBody AdministradorPeticion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "administradores");
+        return administradores.crear(p.correo(), p.nombre());
     }
 
     @PostMapping("/sesiones/cerrar")

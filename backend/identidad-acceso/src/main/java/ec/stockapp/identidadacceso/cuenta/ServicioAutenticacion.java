@@ -6,6 +6,9 @@ import ec.stockapp.identidadacceso.eventos.Emisor;
 import ec.stockapp.identidadacceso.sesion.ServicioSesiones;
 import ec.stockapp.kernel.errores.CodigoError;
 import ec.stockapp.kernel.errores.ErrorNegocio;
+import ec.stockapp.kernel.seguridad.CifradoSecretos;
+import ec.stockapp.kernel.seguridad.Totp;
+import org.springframework.beans.factory.ObjectProvider;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -26,6 +29,7 @@ public class ServicioAutenticacion {
 
     public static final int INTENTOS_PARA_BLOQUEAR = 5;
     public static final Duration DURACION_BLOQUEO = Duration.ofMinutes(15);
+    public static final Duration VIGENCIA_REAUTENTICACION = Duration.ofMinutes(5);
     public static final Duration VIGENCIA_RECUPERACION = Duration.ofHours(1);
 
     public record ResultadoLogin(String token, boolean claveTemporal, boolean terminosPendientes, String tipo) {
@@ -37,12 +41,13 @@ public class ServicioAutenticacion {
     private final PoliticaClaves politica;
     private final ServicioSesiones sesiones;
     private final Emisor emisor;
+    private final ObjectProvider<CifradoSecretos> cifrado;
     private final String versionTerminos;
     private final String urlBase;
     private final SecureRandom azar = new SecureRandom();
 
     public ServicioAutenticacion(JdbcClient jdbc, Clock reloj, HashClaves claves, PoliticaClaves politica,
-            ServicioSesiones sesiones, Emisor emisor,
+            ServicioSesiones sesiones, Emisor emisor, ObjectProvider<CifradoSecretos> cifrado,
             @Value("${stockapp.terminos.version:2027-01}") String versionTerminos,
             @Value("${stockapp.url-base:https://app.stockapp.ec}") String urlBase) {
         this.jdbc = jdbc;
@@ -51,6 +56,7 @@ public class ServicioAutenticacion {
         this.politica = politica;
         this.sesiones = sesiones;
         this.emisor = emisor;
+        this.cifrado = cifrado;
         this.versionTerminos = versionTerminos;
         this.urlBase = urlBase;
     }
@@ -61,10 +67,16 @@ public class ServicioAutenticacion {
      */
     @Transactional(noRollbackFor = ErrorNegocio.class)
     public ResultadoLogin iniciarSesion(String correo, String clave, String tipoEsperado, String ip, String dispositivo) {
+        return iniciarSesion(correo, clave, null, tipoEsperado, ip, dispositivo);
+    }
+
+    /** Con {@code codigo} (TOTP) para administradores: contraseña y segundo factor se validan juntos y fallan igual. */
+    @Transactional(noRollbackFor = ErrorNegocio.class)
+    public ResultadoLogin iniciarSesion(String correo, String clave, String codigo, String tipoEsperado, String ip, String dispositivo) {
         Instant ahora = reloj.instant();
         Map<String, Object> c = jdbc.sql("""
                 SELECT c.id, c.tipo, c.hash_clave, c.activa, c.intentos_fallidos, c.bloqueada_hasta,
-                       c.clave_temporal, c.clave_temporal_vence_en, c.terminos_version, m.negocio_id
+                       c.clave_temporal, c.clave_temporal_vence_en, c.terminos_version, c.totp_secreto, c.totp_ultimo_paso, m.negocio_id
                 FROM cuenta c LEFT JOIN membresia m ON m.cuenta_id = c.id
                 WHERE lower(c.correo) = lower(:correo) AND c.tipo = :tipo FOR UPDATE OF c
                 """).param("correo", correo).param("tipo", tipoEsperado).query().listOfRows().stream().findFirst().orElse(null);
@@ -80,7 +92,13 @@ public class ServicioAutenticacion {
             registrarIntento(cuentaId, negocioId, correo, ahora, ip, dispositivo, "BLOQUEADA");
             throw new ErrorNegocio(CodigoError.CUENTA_BLOQUEADA);
         }
-        if (!(Boolean) c.get("activa") || !claves.coincide(clave, (String) c.get("hash_clave"))) {
+        boolean claveOk = (Boolean) c.get("activa") && claves.coincide(clave, (String) c.get("hash_clave"));
+        long pasoTotp = -1;
+        if (claveOk && "ADMINISTRADOR".equals(c.get("tipo"))) {
+            pasoTotp = verificarTotp(cuentaId, (String) c.get("totp_secreto"), codigo, ((Number) c.get("totp_ultimo_paso")).longValue(), ahora);
+            claveOk = pasoTotp >= 0;
+        }
+        if (!claveOk) {
             registrarFallo(cuentaId, negocioId, correo, (Integer) c.get("intentos_fallidos"), ahora, ip, dispositivo);
             throw credenciales();
         }
@@ -90,10 +108,52 @@ public class ServicioAutenticacion {
             throw new ErrorNegocio(CodigoError.CLAVE_TEMPORAL_VENCIDA);
         }
         jdbc.sql("UPDATE cuenta SET intentos_fallidos = 0, bloqueada_hasta = NULL WHERE id = :id").param("id", cuentaId).update();
+        if (pasoTotp >= 0) {
+            jdbc.sql("UPDATE cuenta SET totp_ultimo_paso = :p WHERE id = :id").param("p", pasoTotp).param("id", cuentaId).update();
+        }
         registrarIntento(cuentaId, negocioId, correo, ahora, ip, dispositivo, "EXITO");
         String token = sesiones.abrir(cuentaId, (String) c.get("tipo"), dispositivo, ip);
         return new ResultadoLogin(token, (Boolean) c.get("clave_temporal"),
                 !versionTerminos.equals(c.get("terminos_version")), (String) c.get("tipo"));
+    }
+
+    /** Devuelve el paso aceptado, o -1. Sin clave de cifrado configurada, ningún administrador puede ingresar. */
+    private long verificarTotp(long cuentaId, String secretoCifrado, String codigo, long ultimoPaso, Instant ahora) {
+        CifradoSecretos c = cifrado.getIfAvailable();
+        if (c == null || secretoCifrado == null) {
+            return -1;
+        }
+        return Totp.verificar(c.descifrar(secretoCifrado, "cuenta:" + cuentaId), codigo, ahora, ultimoPaso);
+    }
+
+    /**
+     * Confirma de nuevo la identidad del administrador (contraseña y TOTP) para las acciones sensibles (AD-06). Los
+     * fallos cuentan para el bloqueo como en el ingreso; un éxito vale {@link #VIGENCIA_REAUTENTICACION}.
+     */
+    @Transactional(noRollbackFor = ErrorNegocio.class)
+    public long reautenticar(long cuentaId, long sesionId, String clave, String codigo, String ip) {
+        Instant ahora = reloj.instant();
+        Map<String, Object> c = jdbc.sql("""
+                SELECT correo, tipo, hash_clave, intentos_fallidos, bloqueada_hasta, totp_secreto, totp_ultimo_paso
+                FROM cuenta WHERE id = :id FOR UPDATE
+                """).param("id", cuentaId).query().singleRow();
+        if (!"ADMINISTRADOR".equals(c.get("tipo"))) {
+            throw new ErrorNegocio(CodigoError.PERMISO_DENEGADO);
+        }
+        Timestamp bloqueada = (Timestamp) c.get("bloqueada_hasta");
+        if (bloqueada != null && bloqueada.toInstant().isAfter(ahora)) {
+            throw new ErrorNegocio(CodigoError.CUENTA_BLOQUEADA);
+        }
+        long paso = claves.coincide(clave, (String) c.get("hash_clave"))
+                ? verificarTotp(cuentaId, (String) c.get("totp_secreto"), codigo, ((Number) c.get("totp_ultimo_paso")).longValue(), ahora)
+                : -1;
+        if (paso < 0) {
+            registrarFallo(cuentaId, null, (String) c.get("correo"), (Integer) c.get("intentos_fallidos"), ahora, ip, "reautenticación");
+            throw new ErrorNegocio(CodigoError.CREDENCIALES_INVALIDAS);
+        }
+        jdbc.sql("UPDATE cuenta SET intentos_fallidos = 0, totp_ultimo_paso = :p WHERE id = :id").param("p", paso).param("id", cuentaId).update();
+        sesiones.marcarReautenticada(sesionId, VIGENCIA_REAUTENTICACION);
+        return ahora.plus(VIGENCIA_REAUTENTICACION).getEpochSecond();
     }
 
     private void registrarFallo(long cuentaId, Long negocioId, String correo, int previos, Instant ahora, String ip, String dispositivo) {

@@ -241,7 +241,7 @@ class IdentidadIT extends BaseIdentidadIT {
         assertThat(fallo(() -> sesiones.introspeccionar(d.token())).codigo()).isEqualTo(CodigoError.NO_AUTENTICADO);
 
         long cuentaAdmin = jdbc.sql("""
-                INSERT INTO cuenta (tipo, correo, nombre, hash_clave) VALUES ('ADMINISTRADOR', 'admin@stockapp.ec', 'Admin', 'x') RETURNING id
+                INSERT INTO cuenta (tipo, correo, nombre, hash_clave, totp_secreto) VALUES ('ADMINISTRADOR', 'admin@stockapp.ec', 'Admin', 'x', 's') RETURNING id
                 """).query(Long.class).single();
         String tokenAdmin = sesiones.abrir(cuentaAdmin, "ADMINISTRADOR", "Chrome", "1.1.1.1");
         assertThat(sesiones.introspeccionar(tokenAdmin).tipo()).isEqualTo("ADMINISTRADOR");

@@ -57,8 +57,11 @@ public abstract class BaseIdentidadIT extends BaseDePruebas {
         r.add("spring.flyway.schemas", () -> ESQUEMA);
         r.add("spring.flyway.default-schema", () -> ESQUEMA);
         r.add("spring.flyway.locations", () -> "classpath:db/kernel,classpath:db/migration");
+        r.add("stockapp.totp.clave-cifrado", () -> CLAVE_TOTP);
         r.add("stockapp.seguridad.token-interno.clave-publica", () -> ClavesToken.publicaAPem((ECPublicKey) PAR.getPublic()));
     }
+
+    protected static final String CLAVE_TOTP = ec.stockapp.kernel.seguridad.CifradoSecretos.generarClave();
 
     protected static ECPrivateKey clavePrivada() {
         return (ECPrivateKey) PAR.getPrivate();

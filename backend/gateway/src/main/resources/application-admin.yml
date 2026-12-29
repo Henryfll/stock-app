@@ -1,0 +1,24 @@
+# Perfil del panel del administrador: SPRING_PROFILES_ACTIVE=admin con GATEWAY_PERFIL=ADMIN y GATEWAY_PREFIJO_API=/admin/api/.
+# La lista de rutas reemplaza por completo a la de negocios: esta superficie no expone nada de la PWA.
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: admin-identidad
+              uri: ${IDENTIDAD_URL:http://localhost:8081}
+              predicates:
+                - Path=/admin/api/v1/administradores/**
+            - id: admin-auditoria
+              uri: ${AUDITORIA_URL:http://localhost:8084}
+              predicates:
+                - Path=/admin/api/v1/registro-admin/**
+            - id: admin-plataforma
+              uri: ${PLATAFORMA_URL:http://localhost:8082}
+              predicates:
+                - Path=/admin/api/v1/**
+stockapp:
+  gateway:
+    perfil: ADMIN
+    prefijo-api: /admin/api/

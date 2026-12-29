@@ -65,6 +65,9 @@ class IdentidadFalsa implements AutoCloseable {
                     responder(e, 200, sesion("ACTIVO", "NEGOCIO", true, false));
                 } else if (cuerpo.contains("tok-terminos")) {
                     responder(e, 200, sesion("ACTIVO", "NEGOCIO", false, true));
+                } else if (cuerpo.contains("tok-admin-rea")) {
+                    responder(e, 200, sesion("ACTIVO", "ADMINISTRADOR", false, false).replace("\"terminosPendientes\":false}",
+                            "\"terminosPendientes\":false,\"reautenticadaHasta\":" + (System.currentTimeMillis() / 1000 + 200) + "}"));
                 } else if (cuerpo.contains("tok-admin")) {
                     responder(e, 200, sesion("ACTIVO", "ADMINISTRADOR", false, false));
                 } else if (cuerpo.contains("tok-caido")) {
@@ -74,10 +77,19 @@ class IdentidadFalsa implements AutoCloseable {
                 }
             }
             case "/internal/auth/login" -> {
-                if (cuerpo.contains("ana@tienda.ec") && cuerpo.contains("bien")) {
+                if (cuerpo.contains("admin@stockapp.ec") && cuerpo.contains("bien") && cuerpo.contains("\"codigo\":\"123456\"")) {
+                    responder(e, 200, "{\"token\":\"tok-admin\",\"claveTemporal\":false,\"terminosPendientes\":false,\"tipo\":\"ADMINISTRADOR\"}");
+                } else if (cuerpo.contains("ana@tienda.ec") && cuerpo.contains("bien")) {
                     responder(e, 200, "{\"token\":\"tok-ok\",\"claveTemporal\":false,\"terminosPendientes\":false,\"tipo\":\"NEGOCIO\"}");
                 } else if (cuerpo.contains("bloqueada")) {
                     responder(e, 423, "{\"code\":\"CUENTA_BLOQUEADA\",\"detail\":\"Demasiados intentos.\"}");
+                } else {
+                    responder(e, 401, "{\"code\":\"CREDENCIALES_INVALIDAS\",\"detail\":\"Correo o contraseña incorrectos.\"}");
+                }
+            }
+            case "/internal/sesiones/reautenticar" -> {
+                if (cuerpo.contains("\"clave\":\"bien\"") && cuerpo.contains("\"codigo\":\"123456\"")) {
+                    responder(e, 200, "{\"reautenticadaHasta\":" + (System.currentTimeMillis() / 1000 + 300) + "}");
                 } else {
                     responder(e, 401, "{\"code\":\"CREDENCIALES_INVALIDAS\",\"detail\":\"Correo o contraseña incorrectos.\"}");
                 }

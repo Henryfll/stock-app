@@ -82,7 +82,7 @@ public class ServicioSesiones {
         Map<String, Object> s = jdbc.sql("""
                 SELECT s.id AS sesion_id, s.tipo, s.creada_en, s.ultimo_uso, s.revocada_en,
                        c.id AS cuenta_id, c.nombre, c.activa, c.bloqueada_hasta, c.clave_temporal,
-                       c.terminos_version
+                       c.terminos_version, s.reautenticada_hasta
                 FROM sesion s JOIN cuenta c ON c.id = s.cuenta_id
                 WHERE s.token_hash = :hash
                 """).param("hash", hash(token)).query().listOfRows().stream().findFirst().orElse(null);
@@ -109,7 +109,8 @@ public class ServicioSesiones {
         boolean terminosPendientes = !versionTerminos.equals(s.get("terminos_version"));
         return admin
                 ? new Introspeccion(sesionId, cuentaId, "ADMINISTRADOR", (String) s.get("nombre"), null, null, false, null,
-                        Set.of(), Set.of(), (Boolean) s.get("clave_temporal"), terminosPendientes)
+                        Set.of(), Set.of(), (Boolean) s.get("clave_temporal"), terminosPendientes,
+                        s.get("reautenticada_hasta") == null ? null : ((Timestamp) s.get("reautenticada_hasta")).toInstant().getEpochSecond())
                 : contextoDeNegocio(sesionId, cuentaId, (String) s.get("nombre"), (Boolean) s.get("clave_temporal"), terminosPendientes);
     }
 
@@ -143,7 +144,14 @@ public class ServicioSesiones {
                 WHERE ml.negocio_id = :n AND ml.membresia_id = :m
                 """).param("n", negocioId).param("m", membresiaId).query(Long.class).list());
         return new Introspeccion(sesionId, cuentaId, "NEGOCIO", nombre, negocioId, membresiaId, esDueno, (String) m.get("estado"),
-                permisos, locales, claveTemporal, terminosPendientes);
+                permisos, locales, claveTemporal, terminosPendientes, null);
+    }
+
+    /** Marca la sesión como reautenticada durante {@code vigencia}. */
+    @Transactional
+    public void marcarReautenticada(long sesionId, java.time.Duration vigencia) {
+        jdbc.sql("UPDATE sesion SET reautenticada_hasta = :hasta WHERE id = :id")
+                .param("hasta", Timestamp.from(reloj.instant().plus(vigencia))).param("id", sesionId).update();
     }
 
     @Transactional
