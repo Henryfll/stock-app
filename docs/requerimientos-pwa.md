@@ -157,10 +157,10 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» es el permiso d
 | ID | Requerimiento | RF/BE | Notas |
 | --- | --- | --- | --- |
 | FE-50 | Registrar entradas de mercadería con local, producto o presentación, cantidad, costo, lote y caducidad | RF-24, BE-60 | Sin permiso de costos no se muestra ni se digita el costo; el lote y la caducidad solo aparecen en productos que los usan |
-| FE-51 | Completar el costo faltante de una entrada | RF-25, BE-61 | Solo con el permiso de ver costos y utilidad |
+| FE-51 | Completar el costo faltante de una entrada desde el kárdex, donde las entradas pendientes aparecen marcadas «sin costo» | RF-25, BE-61 | Solo con el permiso de ver costos y utilidad; la app no avisa ni lista las pendientes fuera del kárdex |
 | FE-52 | Registrar bajas con motivo obligatorio | RF-26, BE-62 | Daño, caducidad, robo o consumo propio |
 | FE-53 | Transferir productos entre locales | RF-02, BE-63 | Muestra la salida y la entrada; el total del negocio no cambia |
-| FE-54 | Consultar el kárdex de un producto, por local y lote | RF-27, BE-64 | Sin permiso de costos, sin columnas de costo ni valor |
+| FE-54 | Consultar el kárdex de un producto, por local y lote, con un filtro para ver las entradas sin costo | RF-27, BE-64 | Sin permiso de costos, sin columnas de costo ni valor (y sin la marca ni el filtro de «sin costo») |
 | FE-55 | Hacer conteos físicos totales o por categoría, comparar con lo registrado y ajustar | RF-29, BE-66 | Escaneo para sumar lo contado; aprobación solo para quien tenga el permiso, con una confirmación si coincide con quien contó |
 | FE-56 | Definir el stock mínimo por local y ver la lista de reposición | RF-28, BE-65 | |
 | FE-57 | Ver lo vencido y lo próximo a vencer por local, con el plazo de aviso configurable | RF-30, BE-67 | Un lote sin fecha nunca aparece como vencido |

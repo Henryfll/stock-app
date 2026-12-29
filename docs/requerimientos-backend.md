@@ -241,10 +241,10 @@ Cada fila resume lo que el backend debe exponer y garantizar. La columna «Serv.
 | ID | Serv. | Requerimiento | Notas |
 | --- | --- | --- | --- |
 | BE-60 | IV | Registrar entradas con local, cantidad (base o presentación), costo, lote y caducidad | RF-24; sin permiso de costos se guarda sin costo; lote automático si el producto lo usa y no se digita |
-| BE-61 | IV | Completar el costo faltante de una entrada con un ajuste de costo hacia adelante | RF-25, regla 15 |
+| BE-61 | IV | Completar el costo faltante de una entrada con un ajuste de costo hacia adelante, sobre las unidades de esa entrada que siguen en stock | RF-25, regla 15; fórmula en la sección 6.3; una entrada se completa una sola vez |
 | BE-62 | IV | Registrar bajas con motivo obligatorio | RF-26 |
 | BE-63 | IV | Transferir entre locales de forma atómica y conservando el lote | RF-02, reglas 10 y 19 |
-| BE-64 | IV | Consultar el kárdex por producto, local y lote, con paginación | RF-27 |
+| BE-64 | IV | Consultar el kárdex por producto, local y lote, con paginación y filtro de entradas sin costo | RF-27, RF-25 |
 | BE-65 | IV | Definir stock mínimo por local y listar lo que hay que reponer | RF-28 |
 | BE-66 | IV | Hacer conteos con hora de corte, comparar con el kárdex a esa hora y ajustar tras la aprobación | RF-29, regla 5; ver sección 6.5 |
 | BE-67 | IV | Controlar lotes y caducidad por producto, y listar lo vencido y lo próximo a vencer | RF-30, reglas 17 a 21; el plazo de aviso es configurable |
@@ -363,17 +363,28 @@ El gateway no reintenta peticiones que cambian datos; el reintento lo decide el 
 
 ### 6.3 Costo promedio (regla 2, regla 15, regla 26, decisión 4)
 
-`producto_costo` guarda, por producto: `cantidad_costeada`, `costo_promedio` (nulo si «no disponible») y el valor acumulado. Todos son `NUMERIC(14,2)`, incluido el promedio, como fija la regla 28; el promedio se redondea a 2 decimales en cada recálculo (riesgo aceptado: puede desviarse unos centavos con costos fraccionados). Se actualiza en la misma transacción del movimiento, bloqueando su fila (`SELECT ... FOR UPDATE`), lo que serializa las entradas del mismo producto.
+`producto_costo` guarda, por producto: `cantidad_total` (stock de todos los locales), `costo_promedio` (nulo si «no disponible») y `valor_acumulado`. Todos son `NUMERIC(14,2)`, incluido el promedio, como fija la regla 28; el promedio se redondea a 2 decimales en cada recálculo (riesgo aceptado: puede desviarse unos centavos con costos fraccionados). Se actualiza en la misma transacción del movimiento, bloqueando su fila (`SELECT ... FOR UPDATE`), lo que serializa los movimientos del mismo producto.
 
 | Movimiento | Efecto sobre el costo promedio | Valor del movimiento |
 | --- | --- | --- |
-| Entrada con costo | Recalcula: `(cc × promedio + q × costo) / (cc + q)` | `q × costo` |
-| Entrada sin costo | No cambia el promedio ni `cantidad_costeada` | sin valor |
-| Ajuste de costo | Recalcula solo hacia adelante, sobre las unidades de esa entrada que siguen en stock | sin cantidad |
+| Entrada con costo | `(valor_acumulado + q × costo) / (cantidad_total + q)`; si no había promedio, el costo de la entrada pasa a ser el promedio y valora todo el stock | `q × costo` |
+| Entrada sin costo | No cambia el promedio; las unidades quedan **valoradas al promedio vigente** (provisional) y la entrada queda marcada como pendiente de costo | `q × promedio vigente`; sin valor si no había promedio |
+| Ajuste de costo | Ver la fórmula debajo; no cambia ninguna venta pasada | sin cantidad; guarda la diferencia de valor |
 | Venta, baja, transferencia enviada, faltante de conteo | No cambia el promedio | `q × promedio vigente` |
 | Anulación o devolución de cliente al stock | No cambia el promedio | costo congelado de la venta original (regla 26) |
 | Devolución a proveedor | No cambia el promedio | `q × promedio vigente` |
 | Transferencia | El promedio es del negocio; no cambia | el mismo valor en ambos lados |
+
+**Ajuste de costo (RF-25).** Sobre una entrada pendiente de cantidad `q` con costo provisional `c_prov` (el que quedó en su movimiento) y costo real `c`:
+
+- `u = min(q, cantidad_total)`: las unidades de esa entrada que todavía se pueden considerar en stock.
+- `valor_acumulado = valor_acumulado + u × (c − c_prov)` y `costo_promedio = valor_acumulado / cantidad_total`, redondeado a 2 decimales.
+- Si el producto no tenía promedio (`c_prov` nulo), `costo_promedio = c` y `valor_acumulado = cantidad_total × c`.
+- La entrada deja de estar pendiente mediante un registro nuevo (`costo_completado`), sin modificar el movimiento original; una entrada solo se completa una vez.
+
+Ejemplo: 10 libras a USD 2,00 y una entrada de 10 libras sin costo (provisional USD 2,00, stock 20, valor 40). Se venden 5 (stock 15, valor 30). Al completar el costo real de USD 3,00: `u = 10`, valor = 30 + 10 × (3,00 − 2,00) = 40 y promedio = 40 / 15 = **USD 2,67**. Las 5 libras vendidas conservan su costo de USD 2,00.
+
+**Entradas pendientes.** La app no avisa ni lista las entradas sin costo (decisión tomada). El kárdex las marca como «sin costo» (filtro `sin_costo=true` en BE-64) y desde allí quien tenga el permiso las completa.
 
 Cada movimiento guarda **cantidad y valor total**; el costo por unidad se deriva (decisión 4). Cuando el stock total del producto llega a cero se reinicia el valor acumulado, de modo que el redondeo no deje residuos.
 
@@ -617,6 +628,5 @@ El hito 1 se debe cerrar antes de escribir cualquier servicio de negocio, porque
 
 ## 16. Decisiones técnicas pendientes
 
-- [ ] **Costo promedio con entradas sin costo.** El modelo de `cantidad_costeada` (sección 6.3) debe validarse con casos reales (entrada sin costo, venta, ajuste de costo posterior) antes de implementarlo; conviene definir con un contador el valor de la utilidad en esos casos.
 - [ ] ¿Versión exacta de Java y de Spring Boot al iniciar? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Paquete raíz y nombre del artefacto?
