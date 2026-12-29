@@ -24,7 +24,7 @@ abstract class BaseCatalogoIT extends BaseInventarioIT {
     void estadoInicial() {
         http = new Cliente(puerto, PAR, PAR_PLATAFORMA);
         jdbc.sql("SET session_replication_role = replica").update();
-        jdbc.sql("TRUNCATE conteo_linea, conteo, costo_completado, movimiento_kardex, documento_linea, documento, saldo, lote, producto_costo, stock_minimo, revision_saldos, codigo_barras, presentacion, producto, categoria, unidad, local, negocio_config, secuencia_codigo, tarifa_iva_ref, evento_salida, evento_procesado RESTART IDENTITY CASCADE").update();
+        jdbc.sql("TRUNCATE devolucion_linea, devolucion, venta_anulacion, venta_linea, venta, contador_negocio, cliente, forma_pago_ref, conteo_linea, conteo, costo_completado, movimiento_kardex, documento_linea, documento, saldo, lote, producto_costo, stock_minimo, revision_saldos, codigo_barras, presentacion, producto, categoria, unidad, local, negocio_config, secuencia_codigo, tarifa_iva_ref, evento_salida, evento_procesado RESTART IDENTITY CASCADE").update();
         jdbc.sql("SET session_replication_role = origin").update();
         jdbc.sql("""
                 INSERT INTO tarifa_iva_ref (id, nombre, clase, porcentaje, rige_desde, activa, reemplazada_por, version_objeto) VALUES
@@ -33,6 +33,7 @@ abstract class BaseCatalogoIT extends BaseInventarioIT {
                 (3, 'IVA 12 %', 'GRAVADA', 12.00, '2000-01-01', true, NULL, 1),
                 (4, 'IVA futuro', 'GRAVADA', 20.00, '2999-01-01', true, NULL, 1)
                 """).update();
+        jdbc.sql("INSERT INTO forma_pago_ref (id, nombre, activa, version_objeto) VALUES (1, 'Efectivo', true, 1), (2, 'Transferencia', true, 1), (3, 'Cheque', false, 1)").update();
         alta(NEGOCIO, "Local principal", false, "Bebidas", "Abarrotes");
         alta(OTRO, "Otro local", false);
     }
@@ -126,4 +127,46 @@ abstract class BaseCatalogoIT extends BaseInventarioIT {
     }
 
     @Autowired ec.stockapp.inventarioventas.inventario.RevisionDeSaldos revision;
+
+    // ---------- Ventas ----------
+
+    static Map<String, Object> lv(long producto, Object cantidad) {
+        return new java.util.HashMap<>(Map.of("productoId", producto, "cantidad", new java.math.BigDecimal(cantidad.toString())));
+    }
+
+    static Map<String, Object> lv(long producto, Object cantidad, String tipoDescuento, Object descuento) {
+        var m = lv(producto, cantidad);
+        m.put("descuentoTipo", tipoDescuento);
+        m.put("descuento", new java.math.BigDecimal(descuento.toString()));
+        return m;
+    }
+
+    Cliente.Respuesta venta(String token, long local, Map<String, Object>... lineas) {
+        return http.post("/api/v1/ventas", token, Map.of("operacionId", op(), "localId", local, "formaPagoId", 1, "lineas", java.util.List.of(lineas)));
+    }
+
+    Cliente.Respuesta anular(String token, long venta, String motivo) {
+        return http.post("/api/v1/ventas/" + venta + "/anular", token, Map.of("operacionId", op(), "motivo", motivo));
+    }
+
+    Cliente.Respuesta devolver(String token, long venta, boolean regresa, String motivo, Map<String, Object>... lineas) {
+        var cuerpo = new java.util.HashMap<String, Object>(Map.of("operacionId", op(), "ventaId", venta, "regresaAlStock", regresa, "lineas", java.util.List.of(lineas)));
+        if (motivo != null) {
+            cuerpo.put("motivo", motivo);
+        }
+        return http.post("/api/v1/devoluciones/clientes", token, cuerpo);
+    }
+
+    static Map<String, Object> ld(long ventaLinea, Object cantidad) {
+        return Map.of("ventaLineaId", ventaLinea, "cantidad", new java.math.BigDecimal(cantidad.toString()));
+    }
+
+    /** Vendedor: vende y ve lo suyo, en el local indicado. */
+    String vendedor(long local) {
+        return vendedor(500, local);
+    }
+
+    String vendedor(long cuenta, long local) {
+        return http.usuarioDeCuenta(cuenta, NEGOCIO, false, Set.of("REGISTRAR_VENTAS", "VER_STOCK", "GESTIONAR_CLIENTES", "REGISTRAR_DEVOLUCIONES"), Set.of(local));
+    }
 }

@@ -197,6 +197,34 @@ Pendiente del catálogo: foto (carga a S3, hito 8), aviso por correo al dueño c
 
 Pendiente de este hito: evento `MovimientoRegistrado`, carga inicial por Excel (hito 8) y devoluciones/anulaciones (hito 7).
 
-## Siguiente: hito 7
+## Hito 7: ventas, devoluciones, anulaciones y clientes
 
-`inventario-ventas`: ventas, devoluciones, anulaciones y clientes, descontando stock con el mismo motor.
+`inventario-ventas` (V102) suma ventas sobre el mismo motor del kárdex; todo el documento es una sola transacción.
+
+- **Venta** (`POST /ventas`): varias líneas, presentación o lote opcionales, descuento por línea (`PORCENTAJE` o `MONTO`), cliente
+  opcional y una forma de pago (copia local alimentada por `FormaPagoCambiada`). El IVA se calcula por línea sobre el valor ya
+  descontado y se redondea al centavo (`CalculoVenta`, función pura con pruebas de propiedades); la tarifa aplicada, el precio y
+  el costo quedan congelados en la línea. Sin costo, la utilidad es «no disponible» y no se suma.
+- **Precio bajo el costo** (BE-73): sin `confirmaPrecioBajoCosto` la venta responde `409 PRECIO_BAJO_COSTO` y no guarda nada; el
+  cliente repite confirmando.
+- **Número consecutivo** por negocio (`contador_negocio`), tomado al final de la transacción: una venta fallida no consume número.
+- **Anulación** (`POST /ventas/{id}/anular`): movimientos inversos (`revierte_id`) al costo congelado, sin tocar el promedio; la
+  venta original no se modifica (se muestra «anulada» porque existe `venta_anulacion`). Una venta con devoluciones no se anula.
+- **Devoluciones**: de cliente (`/devoluciones/clientes`), con o sin regreso al stock; sin regreso exige motivo y deja entrada +
+  baja al costo de la venta (la merma queda en el kárdex); a proveedor (`/devoluciones/proveedores`). Las devoluciones parciales
+  cierran exactamente lo vendido, sin centavos sueltos.
+- **Consulta**: `GET /ventas` (cursor, filtros por local, fecha, vendedor, producto, cliente, número) y `GET /ventas/{id}`. Sin
+  `VER_TODAS_LAS_VENTAS` solo se ven las propias; sin costos no se ven costo ni utilidad.
+- **Panel** (`GET /panel`): ventas, anuladas, devuelto, neto, utilidad, valor del inventario y productos bajo el mínimo, por local y
+  fecha (día calendario de Ecuador). Quien solo ve lo suyo, ve solo lo suyo de hoy.
+- **Clientes** (`/clientes`): identificación validada (cédula, RUC, pasaporte) y única por negocio, búsqueda, historial y
+  desactivación en lugar de borrado.
+- Las tablas de venta y devolución son de solo inserción (triggers y sin UPDATE/DELETE para el rol de la app); devoluciones y
+  anulaciones de una misma venta se serializan con un bloqueo consultivo.
+
+Pendiente de este hito: el aviso «el registro no reemplaza la factura» ya sale en cada venta, pero la aceptación del dueño al
+entrar por primera vez (BE-78, en `plataforma`) queda para el siguiente; tampoco se emite aún el evento `MovimientoRegistrado`.
+
+## Siguiente: hito 8
+
+Carga inicial por Excel (stock inicial), descarga de la información del negocio y fotos de productos (S3).

@@ -21,6 +21,7 @@ public enum CodigoError {
     STOCK_INSUFICIENTE(409, "No hay stock suficiente."),
     RUC_YA_EXISTE(409, "Ya existe un negocio con ese RUC."),
     CORREO_YA_EXISTE(409, "Ese correo ya está en uso."),
+    PRECIO_BAJO_COSTO(409, "Hay productos con un precio menor que su costo. Confirma para continuar."),
     CODIGO_DUPLICADO(409, "Ese código ya está en uso."),
     PERMISO_RESERVADO(422, "Ese permiso solo lo tiene el Dueño."),
     ULTIMO_DUENO(409, "El negocio debe conservar al menos un dueño."),

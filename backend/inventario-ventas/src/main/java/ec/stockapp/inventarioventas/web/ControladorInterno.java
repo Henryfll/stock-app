@@ -44,6 +44,7 @@ public class ControladorInterno {
         FiltroTokenServicio.exigir(req, "eventos");
         boolean aplicado = switch (evento.tipo()) {
             case TiposEvento.TARIFA_IVA_CAMBIADA, TiposEvento.TARIFA_IVA_REEMPLAZADA -> referencias.aplicarTarifa(evento);
+            case TiposEvento.FORMA_PAGO_CAMBIADA -> referencias.aplicarFormaPago(evento);
             default -> throw new ErrorNegocio(CodigoError.VALIDACION, "Este servicio no consume el evento " + evento.tipo());
         };
         return Map.of("aplicado", aplicado);

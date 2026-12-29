@@ -20,7 +20,7 @@ spring:
             - id: inventario
               uri: ${INVENTARIO_URL:http://localhost:8083}
               predicates:
-                - Path=/api/v1/locales/**,/api/v1/categorias/**,/api/v1/unidades/**,/api/v1/productos/**,/api/v1/presentaciones/**,/api/v1/codigos/**,/api/v1/tarifas-iva/**,/api/v1/entradas/**,/api/v1/bajas/**,/api/v1/transferencias/**,/api/v1/costos/**,/api/v1/kardex/**,/api/v1/stock/**,/api/v1/stock-minimo/**,/api/v1/lotes/**,/api/v1/configuracion/**,/api/v1/conteos/**
+                - Path=/api/v1/locales/**,/api/v1/categorias/**,/api/v1/unidades/**,/api/v1/productos/**,/api/v1/presentaciones/**,/api/v1/codigos/**,/api/v1/tarifas-iva/**,/api/v1/entradas/**,/api/v1/bajas/**,/api/v1/transferencias/**,/api/v1/costos/**,/api/v1/kardex/**,/api/v1/stock/**,/api/v1/stock-minimo/**,/api/v1/lotes/**,/api/v1/configuracion/**,/api/v1/conteos/**,/api/v1/ventas/**,/api/v1/devoluciones/**,/api/v1/panel/**,/api/v1/clientes/**
 server:
   port: ${PUERTO:8080}
 management:

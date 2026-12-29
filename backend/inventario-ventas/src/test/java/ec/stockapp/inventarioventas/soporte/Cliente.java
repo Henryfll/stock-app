@@ -42,6 +42,11 @@ public class Cliente {
         return gateway.emitir(new ContextoUsuario(10 + negocioId, TipoCuenta.NEGOCIO, negocioId, 1L, dueno, EstadoNegocio.ACTIVO, permisos, locales, 1L));
     }
 
+    /** Igual que {@link #usuario}, pero con la cuenta indicada: distingue a varios vendedores del mismo negocio. */
+    public String usuarioDeCuenta(long cuentaId, long negocioId, boolean dueno, Set<String> permisos, Set<Long> locales) {
+        return gateway.emitir(new ContextoUsuario(cuentaId, TipoCuenta.NEGOCIO, negocioId, 1L, dueno, EstadoNegocio.ACTIVO, permisos, locales, 1L));
+    }
+
     /** Dueño con todos los permisos. */
     public String dueno(long negocioId) {
         return usuario(negocioId, true, ec.stockapp.kernel.permisos.Permiso.todos().stream().map(Enum::name).collect(java.util.stream.Collectors.toSet()), Set.of());

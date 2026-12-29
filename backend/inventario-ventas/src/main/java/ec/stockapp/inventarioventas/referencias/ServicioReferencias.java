@@ -56,4 +56,18 @@ public class ServicioReferencias {
             }
         });
     }
+
+    /** Copia local de las formas de pago de la plataforma; gana la versión más alta. */
+    @Transactional
+    public boolean aplicarFormaPago(SobreEvento evento) {
+        return consumidor.procesar("inventario-formas-pago", evento.id(), () -> {
+            JsonNode d = json.readTree(evento.datos());
+            jdbc.sql("""
+                    INSERT INTO forma_pago_ref (id, nombre, activa, version_objeto) VALUES (:id, :nombre, :activa, :v)
+                    ON CONFLICT (id) DO UPDATE SET nombre = EXCLUDED.nombre, activa = EXCLUDED.activa, version_objeto = EXCLUDED.version_objeto
+                    WHERE forma_pago_ref.version_objeto < EXCLUDED.version_objeto
+                    """).param("id", d.get("id").asLong()).param("nombre", d.get("nombre").asString()).param("activa", d.get("activa").asBoolean())
+                    .param("v", evento.versionObjeto()).update();
+        });
+    }
 }

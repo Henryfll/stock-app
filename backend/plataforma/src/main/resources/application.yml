@@ -53,5 +53,5 @@ stockapp:
       clave-privada: ${PLATAFORMA_CLAVE_PRIVADA:}
       destinos:
         - { tipos: [NegocioEstadoCambiado], url: "${IDENTIDAD_URL:http://localhost:8081}/internal/referencias/negocio", audiencia: identidad, operacion: referencias }
-        - { tipos: [TarifaIvaCambiada, TarifaIvaReemplazada], url: "${INVENTARIO_URL:http://localhost:8083}/internal/eventos", audiencia: inventario, operacion: eventos }
+        - { tipos: [TarifaIvaCambiada, TarifaIvaReemplazada, FormaPagoCambiada], url: "${INVENTARIO_URL:http://localhost:8083}/internal/eventos", audiencia: inventario, operacion: eventos }
         - { tipos: [AccionAdminRegistrada], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }

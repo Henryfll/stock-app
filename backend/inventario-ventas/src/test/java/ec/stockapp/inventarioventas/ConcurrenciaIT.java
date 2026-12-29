@@ -179,4 +179,72 @@ class ConcurrenciaIT extends BaseCatalogoIT {
         }
         cuadra();
     }
+
+    @Test
+    void ventasDevolucionesYAnulacionesAleatoriasSiempreCuadran() {
+        Random azar = new Random(20270302L);
+        long[] productos = {producto(dueno(), "Venta 1", "5.00", 1), producto(dueno(), "Venta 2", "7.50", 2)};
+        long local = local1();
+        String token = dueno();
+        int[] stock = {0, 0};
+        entrada(token, local, linea(productos[0], 200, "2.00"), linea(productos[1], 200, "3.00"));
+        stock[0] = 200;
+        stock[1] = 200;
+        List<long[]> vendidas = new ArrayList<>(); // {ventaId, producto, lineaId, cantidad, devuelta, anulada}
+        for (int paso = 0; paso < 200; paso++) {
+            switch (azar.nextInt(4)) {
+                case 0, 1 -> {
+                    int p = azar.nextInt(2);
+                    int q = 1 + azar.nextInt(6);
+                    Respuesta r = venta(token, local, lv(productos[p], q));
+                    if (stock[p] >= q) {
+                        assertThat(r.estado()).isEqualTo(201);
+                        stock[p] -= q;
+                        vendidas.add(new long[] {r.cuerpo().get("id").asLong(), p, r.cuerpo().get("lineas").get(0).get("id").asLong(), q, 0, 0});
+                    } else {
+                        assertThat(r.estado()).isEqualTo(409);
+                    }
+                }
+                case 2 -> {
+                    if (vendidas.isEmpty()) {
+                        continue;
+                    }
+                    long[] v = vendidas.get(azar.nextInt(vendidas.size()));
+                    int q = 1 + azar.nextInt((int) v[3]);
+                    boolean regresa = azar.nextBoolean();
+                    Respuesta r = devolver(token, v[0], regresa, regresa ? null : "Merma", ld(v[2], q));
+                    if (v[5] == 0 && v[3] - v[4] >= q) {
+                        assertThat(r.estado()).isEqualTo(201);
+                        v[4] += q;
+                        if (regresa) {
+                            stock[(int) v[1]] += q;
+                        }
+                    } else {
+                        assertThat(r.estado()).isEqualTo(409);
+                    }
+                }
+                default -> {
+                    if (vendidas.isEmpty()) {
+                        continue;
+                    }
+                    long[] v = vendidas.get(azar.nextInt(vendidas.size()));
+                    Respuesta r = anular(token, v[0], "Aleatoria");
+                    if (v[5] == 0 && v[4] == 0) {
+                        assertThat(r.estado()).isEqualTo(201);
+                        v[5] = 1;
+                        stock[(int) v[1]] += (int) v[3];
+                    } else {
+                        assertThat(r.estado()).isEqualTo(409);
+                    }
+                }
+            }
+            if (paso % 40 == 39) {
+                cuadra();
+            }
+        }
+        assertThat(saldo(productos[0], local)).isEqualByComparingTo(BigDecimal.valueOf(stock[0]));
+        assertThat(saldo(productos[1], local)).isEqualByComparingTo(BigDecimal.valueOf(stock[1]));
+        cuadra();
+        assertThat(jdbc.sql("SELECT count(*) FROM venta v WHERE numero <> (SELECT count(*) FROM venta w WHERE w.id <= v.id)").query(Long.class).single()).as("numeración sin huecos").isZero();
+    }
 }
