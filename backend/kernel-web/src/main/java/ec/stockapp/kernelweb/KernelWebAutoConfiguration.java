@@ -1,0 +1,69 @@
+package ec.stockapp.kernelweb;
+
+import ec.stockapp.kernel.seguridad.ClavesToken;
+import ec.stockapp.kernel.seguridad.VerificadorTokenInterno;
+import ec.stockapp.kernel.tiempo.RelojApp;
+import java.time.Clock;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.Ordered;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@AutoConfiguration
+@EnableConfigurationProperties(PropiedadesSeguridad.class)
+public class KernelWebAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    Clock relojDeLaAplicacion() {
+        return RelojApp.utc();
+    }
+
+    @Bean
+    FilterRegistrationBean<FiltroCorrelacion> filtroCorrelacion() {
+        FilterRegistrationBean<FiltroCorrelacion> registro = new FilterRegistrationBean<>(new FiltroCorrelacion());
+        registro.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registro;
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "stockapp.seguridad.token-interno.habilitado", havingValue = "true", matchIfMissing = true)
+    VerificadorTokenInterno verificadorTokenInterno(PropiedadesSeguridad propiedades, Clock reloj) {
+        if (!StringUtils.hasText(propiedades.clavePublica())) {
+            throw new IllegalStateException(
+                    "Falta stockapp.seguridad.token-interno.clave-publica (PEM de la clave pública del gateway)");
+        }
+        return new VerificadorTokenInterno(ClavesToken.leerPublica(propiedades.clavePublica()), reloj, propiedades.emisor());
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "stockapp.seguridad.token-interno.habilitado", havingValue = "true", matchIfMissing = true)
+    FilterRegistrationBean<FiltroContextoUsuario> filtroContextoUsuario(
+            VerificadorTokenInterno verificador, PropiedadesSeguridad propiedades) {
+        FilterRegistrationBean<FiltroContextoUsuario> registro =
+                new FilterRegistrationBean<>(new FiltroContextoUsuario(verificador, propiedades.rutasPublicas()));
+        registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
+        return registro;
+    }
+
+    @Bean
+    WebMvcConfigurer configuradorDePermisos() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addInterceptors(InterceptorRegistry registro) {
+                registro.addInterceptor(new InterceptorPermisos());
+            }
+        };
+    }
+
+    @Bean
+    ManejadorErrores manejadorErrores() {
+        return new ManejadorErrores();
+    }
+}

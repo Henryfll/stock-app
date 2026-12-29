@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: inventario-ventas
+  datasource:
+    # Rol de aplicación: solo DML sobre su esquema. Nunca el rol de migraciones.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
+    username: ${DB_USUARIO:inventario_app}
+    password: ${DB_CLAVE:inventario_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: inventario
+  flyway:
+    # Migraciones con el rol dueño del esquema; el historial de Flyway vive dentro del propio esquema.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
+    user: ${DB_USUARIO_MIGRACIONES:inventario_migraciones}
+    password: ${DB_CLAVE_MIGRACIONES:inventario_migraciones}
+    schemas: inventario
+    default-schema: inventario
+    locations: classpath:db/kernel,classpath:db/migration
+server:
+  port: ${PUERTO:8083}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+stockapp:
+  seguridad:
+    token-interno:
+      clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
+      emisor: gateway

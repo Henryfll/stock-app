@@ -1,0 +1,41 @@
+# Dependencias locales de desarrollo. Los servicios se ejecutan con `mvn spring-boot:run` o desde el IDE.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stockapp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-datos:/var/lib/postgresql/data
+      - ./infra/db/01-esquemas-y-roles.sql:/docker-entrypoint-initdb.d/01-esquemas-y-roles.sql:ro
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  minio:
+    image: minio/minio
+    command: server /datos --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: stockapp
+      MINIO_ROOT_PASSWORD: stockapp-dev-123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-datos:/datos
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  postgres-datos:
+  minio-datos:

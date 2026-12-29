@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: plataforma
+  datasource:
+    # Rol de aplicación: solo DML sobre su esquema. Nunca el rol de migraciones.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
+    username: ${DB_USUARIO:plataforma_app}
+    password: ${DB_CLAVE:plataforma_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: plataforma
+  flyway:
+    # Migraciones con el rol dueño del esquema; el historial de Flyway vive dentro del propio esquema.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
+    user: ${DB_USUARIO_MIGRACIONES:plataforma_migraciones}
+    password: ${DB_CLAVE_MIGRACIONES:plataforma_migraciones}
+    schemas: plataforma
+    default-schema: plataforma
+    locations: classpath:db/kernel,classpath:db/migration
+server:
+  port: ${PUERTO:8082}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+stockapp:
+  seguridad:
+    token-interno:
+      clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
+      emisor: gateway

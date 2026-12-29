@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: auditoria-notificaciones
+  datasource:
+    # Rol de aplicación: solo DML sobre su esquema. Nunca el rol de migraciones.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
+    username: ${DB_USUARIO:auditoria_app}
+    password: ${DB_CLAVE:auditoria_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: auditoria
+  flyway:
+    # Migraciones con el rol dueño del esquema; el historial de Flyway vive dentro del propio esquema.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockapp}
+    user: ${DB_USUARIO_MIGRACIONES:auditoria_migraciones}
+    password: ${DB_CLAVE_MIGRACIONES:auditoria_migraciones}
+    schemas: auditoria
+    default-schema: auditoria
+    locations: classpath:db/kernel,classpath:db/migration
+server:
+  port: ${PUERTO:8084}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+stockapp:
+  seguridad:
+    token-interno:
+      clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
+      emisor: gateway
