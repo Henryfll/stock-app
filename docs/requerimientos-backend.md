@@ -28,15 +28,15 @@ Fuera del backend del MVP (ver sección 14): facturación electrónica, planes d
 | Base de datos | PostgreSQL 17 (mínimo 16): un servidor, un esquema por servicio | `NUMERIC` exacto, transacciones robustas, `timestamptz`, restricciones de integridad |
 | Acceso a datos | Spring Data JPA (Hibernate) para el CRUD; `JdbcClient` con SQL explícito para el kárdex y los reportes | Las rutas críticas (descuento atómico, saldos, cortes) se controlan con SQL |
 | Migraciones | Flyway, una historia por esquema, scripts SQL versionados | Los roles, las restricciones y los disparadores se versionan como SQL |
-| Mensajería | RabbitMQ (colas duraderas, confirmaciones del editor, colas de mensajes fallidos) | Eventos asíncronos entre servicios; más simple de operar que Kafka |
+| Mensajería | RabbitMQ administrado (Amazon MQ), con colas duraderas, confirmaciones del editor y colas de mensajes fallidos | Eventos asíncronos entre servicios; más simple de operar que Kafka |
 | Eventos confiables | Patrón de bandeja de salida transaccional en PostgreSQL | Un evento se publica si y solo si la transacción que lo originó se confirmó |
 | Resiliencia | Resilience4j (tiempos límite, reintentos, cortacircuitos, límites de concurrencia) | Una caída parcial no debe tumbar todo |
 | Seguridad | Spring Security 6; Argon2id para contraseñas; TOTP para el administrador; JWT interno firmado | Ver sección 7 |
 | Validación | Jakarta Validation más validadores propios (RUC, cédula) | Mensajes en español |
 | API | REST con JSON, OpenAPI 3 generado con springdoc, un contrato por servicio | Alimenta los clientes de la PWA y del panel |
 | Excel | Apache POI con lectura en streaming para `.xlsx` | Estándar para leer y escribir Excel desde Java |
-| Correo | Spring Mail con un proveedor SMTP o API transaccional (por decidir) | Enlaces de recuperación y avisos |
-| Fotos y archivos | Almacenamiento de objetos compatible con S3, con URL prefirmadas | La base no guarda binarios |
+| Correo | Amazon SES, con Spring Mail por SMTP o su API; dominio verificado con SPF, DKIM y DMARC | Enlaces de recuperación y avisos |
+| Fotos y archivos | Amazon S3 con bucket privado, cifrado en reposo, URL prefirmadas y fotos servidas por una CDN (CloudFront) | La base no guarda binarios |
 | Tareas programadas | `@Scheduled` con ShedLock sobre PostgreSQL | Evita que dos réplicas ejecuten la misma tarea |
 | Observabilidad | Actuator, Micrometer, logs JSON y OpenTelemetry con trazas distribuidas | Seguir una petición a través de varios servicios; 99,5 % (RNF-08) |
 | Compilación | Maven multimódulo en un solo repositorio, con Java toolchain fijo | Reproducible; compartir el kernel y los contratos sin publicar artefactos |
@@ -562,7 +562,20 @@ backend/
 
 El `kernel` contiene solo código técnico y reglas puras compartidas; **nunca** entidades de dominio de un servicio, para no volver a acoplarlos. Cada servicio es un proyecto Spring Boot con su propia imagen y sus migraciones Flyway en `src/main/resources/db/migration`.
 
-**Despliegue (decisión tomada).** Una plataforma de contenedores administrada (por ejemplo ECS, Cloud Run o similar) con réplicas, despliegues graduales y comprobaciones de salud, y un PostgreSQL administrado con respaldo continuo y recuperación a un punto en el tiempo (RNF-07), en una región cercana a Ecuador. Sin Kubernetes propio en el MVP. El proveedor concreto se elige al iniciar el proyecto.
+**Despliegue (decisión tomada): AWS, en una región de Sudamérica (São Paulo, la más cercana a Ecuador).**
+
+| Necesidad | Servicio |
+| --- | --- |
+| Contenedores de los servicios y del gateway | Amazon ECS con Fargate, con réplicas, despliegues graduales y comprobaciones de salud; sin Kubernetes propio |
+| Base de datos | Amazon RDS para PostgreSQL, Multi-AZ, con respaldo continuo y recuperación a un punto en el tiempo (RNF-07) |
+| Mensajería | Amazon MQ para RabbitMQ, administrado |
+| Fotos y exportaciones | Amazon S3 privado con URL prefirmadas y CloudFront para servir las fotos |
+| Correo | Amazon SES |
+| Secretos | AWS Secrets Manager (claves de firma, credenciales de base de datos y de correo) |
+| Entrada y red | Balanceador de carga con TLS, WAF y red privada para servicios, base de datos y mensajería |
+| Observabilidad | CloudWatch y OpenTelemetry |
+
+Los nombres de producto son los vigentes al escribir este documento y se confirman al aprovisionar. La infraestructura se define como código (por ejemplo Terraform o AWS CDK) para poder recrear cada entorno.
 
 El entorno local se levanta con `docker compose up` y un comando para ejecutar los servicios; un perfil `dev` precarga un negocio de ejemplo en todos los servicios.
 
@@ -604,11 +617,8 @@ El hito 1 se debe cerrar antes de escribir cualquier servicio de negocio, porque
 
 ## 16. Decisiones técnicas pendientes
 
-- [ ] ¿RabbitMQ administrado o autoalojado? El costo operativo de la mensajería es el más alto que añade la arquitectura.
-- [ ] ¿Qué proveedor de correo transaccional y de almacenamiento de objetos se usará?
 - [ ] ¿Sesión por cookie o por encabezado `Authorization`? Se decide al definir el documento de la PWA; la recomendación es la cookie HttpOnly.
 - [ ] **Costo promedio con entradas sin costo.** El modelo de `cantidad_costeada` (sección 6.3) debe validarse con casos reales (entrada sin costo, venta, ajuste de costo posterior) antes de implementarlo; conviene definir con un contador el valor de la utilidad en esos casos.
 - [ ] ¿Se cachea la introspección de sesión unos segundos si la latencia lo exige? El MVP no cachea para que la revocación sea inmediata.
 - [ ] ¿Versión exacta de Java y de Spring Boot al iniciar? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Paquete raíz y nombre del artefacto?
-- [ ] ¿Se usa un gestor de secretos del proveedor o variables de entorno cifradas?
