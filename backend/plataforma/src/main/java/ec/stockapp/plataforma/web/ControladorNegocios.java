@@ -1,0 +1,98 @@
+package ec.stockapp.plataforma.web;
+
+import ec.stockapp.kernel.seguridad.ContextoActual;
+import ec.stockapp.kernelweb.RequiereReautenticacion;
+import ec.stockapp.kernelweb.SoloAdministrador;
+import ec.stockapp.plataforma.negocio.ServicioAlta;
+import ec.stockapp.plataforma.negocio.ServicioNegocios;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Negocios, alta y ciclo de vida desde el panel del administrador (AD-20 a AD-26). */
+@RestController
+@RequestMapping("/admin/api/v1")
+@SoloAdministrador
+public class ControladorNegocios {
+
+    public record AltaPeticion(@NotBlank String ruc, @NotBlank String razonSocial, @NotBlank String nombreComercial,
+            @NotBlank String tipoContribuyente, @NotBlank String regimen, @Positive long tipoNegocioId, String nombrePrimerLocal,
+            @NotBlank String duenoCorreo, @NotBlank String duenoNombre, String duenoTelefono) {
+    }
+
+    public record MotivoPeticion(@NotBlank String motivo) {
+    }
+
+    public record BajaPeticion(@NotBlank String motivo, @NotBlank String confirmacionRuc) {
+    }
+
+    private final ServicioNegocios negocios;
+    private final ServicioAlta alta;
+
+    public ControladorNegocios(ServicioNegocios negocios, ServicioAlta alta) {
+        this.negocios = negocios;
+        this.alta = alta;
+    }
+
+    private static long admin() {
+        return ContextoActual.requerido().cuentaId();
+    }
+
+    @GetMapping("/resumen")
+    public Map<String, Long> resumen() {
+        return negocios.resumen();
+    }
+
+    @GetMapping("/negocios")
+    public ServicioNegocios.Pagina buscar(@RequestParam(required = false) String texto, @RequestParam(required = false) String estado,
+            @RequestParam(required = false) String orden, @RequestParam(defaultValue = "25") int limite,
+            @RequestParam(defaultValue = "0") int desplazamiento) {
+        return negocios.buscar(texto, estado, orden, limite, desplazamiento);
+    }
+
+    @GetMapping("/negocios/{id}")
+    public ServicioNegocios.Negocio ficha(@PathVariable long id) {
+        return negocios.ficha(id);
+    }
+
+    /** La contraseña temporal del dueño se muestra una sola vez, en esta respuesta. */
+    @PostMapping("/negocios")
+    public ServicioAlta.Resultado crear(@Valid @RequestBody AltaPeticion p) {
+        return alta.crear(admin(), new ServicioAlta.Peticion(p.ruc().trim(), p.razonSocial(), p.nombreComercial(), p.tipoContribuyente(),
+                p.regimen(), p.tipoNegocioId(), p.nombrePrimerLocal(), p.duenoCorreo(), p.duenoNombre(), p.duenoTelefono()));
+    }
+
+    @GetMapping("/negocios/{id}/alta")
+    public ServicioAlta.Resultado avance(@PathVariable long id) {
+        return alta.avance(id);
+    }
+
+    @PostMapping("/negocios/{id}/alta/reintentar")
+    public ServicioAlta.Resultado reintentar(@PathVariable long id) {
+        return alta.reintentar(admin(), id);
+    }
+
+    @PostMapping("/negocios/{id}/suspender")
+    public ServicioNegocios.Negocio suspender(@PathVariable long id, @Valid @RequestBody MotivoPeticion p) {
+        return negocios.cambiarEstado(admin(), id, ServicioNegocios.Accion.SUSPENDER, p.motivo(), null);
+    }
+
+    @PostMapping("/negocios/{id}/reactivar")
+    public ServicioNegocios.Negocio reactivar(@PathVariable long id, @Valid @RequestBody MotivoPeticion p) {
+        return negocios.cambiarEstado(admin(), id, ServicioNegocios.Accion.REACTIVAR, p.motivo(), null);
+    }
+
+    @PostMapping("/negocios/{id}/baja")
+    @RequiereReautenticacion
+    public ServicioNegocios.Negocio baja(@PathVariable long id, @Valid @RequestBody BajaPeticion p) {
+        return negocios.cambiarEstado(admin(), id, ServicioNegocios.Accion.DAR_DE_BAJA, p.motivo(), p.confirmacionRuc());
+    }
+}

@@ -56,8 +56,15 @@ public class KernelWebAutoConfiguration {
     @Bean
     @ConditionalOnProperty(name = "stockapp.seguridad.token-interno.audiencia-servicio")
     FilterRegistrationBean<FiltroTokenServicio> filtroTokenServicio(PropiedadesSeguridad propiedades, Clock reloj) {
+        java.security.interfaces.ECPublicKey gateway = ClavesToken.leerPublica(propiedades.clavePublica());
+        java.util.Map<String, java.security.interfaces.ECPublicKey> otros = new java.util.HashMap<>();
+        propiedades.clavesServicio().forEach((origen, pem) -> {
+            if (StringUtils.hasText(pem)) { // sin clave configurada, ese origen simplemente no puede llamar
+                otros.put(origen, ClavesToken.leerPublica(pem));
+            }
+        });
         VerificadorTokenServicio verificador = new VerificadorTokenServicio(
-                ClavesToken.leerPublica(propiedades.clavePublica()), reloj, propiedades.audienciaServicio());
+                origen -> "gateway".equals(origen) ? gateway : otros.get(origen), reloj, propiedades.audienciaServicio());
         FilterRegistrationBean<FiltroTokenServicio> registro = new FilterRegistrationBean<>(new FiltroTokenServicio(verificador));
         registro.setOrder(Ordered.HIGHEST_PRECEDENCE + 5);
         return registro;

@@ -53,6 +53,10 @@ stockapp:
       clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
       emisor: gateway
       audiencia-servicio: auditoria
+      # Servicios que le entregan eventos con su propia clave (origen: PEM de la clave pública)
+      claves-servicio:
+        identidad: ${IDENTIDAD_CLAVE_PUBLICA:}
+        plataforma: ${PLATAFORMA_CLAVE_PUBLICA:}
   correo:
     # smtp en desarrollo (Mailpit) y en AWS (SES por SMTP); "registro" solo escribe en el log
     modo: ${CORREO_MODO:smtp}

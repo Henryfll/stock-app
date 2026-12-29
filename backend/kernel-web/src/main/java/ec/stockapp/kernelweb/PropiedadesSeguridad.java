@@ -11,10 +11,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param emisor         emisor esperado del token
  * @param rutasPublicas  rutas que no exigen token de usuario (salud y las rutas públicas del servicio)
  * @param audienciaServicio nombre con el que este servicio recibe tokens de servicio en {@code /internal/**}
+ * @param clavesServicio PEM de la clave pública de cada servicio que llama a este (origen → clave); el gateway usa {@code clavePublica}
  */
 @ConfigurationProperties("stockapp.seguridad.token-interno")
 public record PropiedadesSeguridad(Boolean habilitado, String clavePublica, String emisor, List<String> rutasPublicas,
-                                   String audienciaServicio) {
+                                   String audienciaServicio, java.util.Map<String, String> clavesServicio) {
 
     public PropiedadesSeguridad {
         habilitado = habilitado == null || habilitado;
@@ -24,5 +25,6 @@ public record PropiedadesSeguridad(Boolean habilitado, String clavePublica, Stri
             base = java.util.stream.Stream.concat(base.stream(), rutasPublicas.stream()).toList();
         }
         rutasPublicas = base;
+        clavesServicio = clavesServicio == null ? java.util.Map.of() : java.util.Map.copyOf(clavesServicio);
     }
 }

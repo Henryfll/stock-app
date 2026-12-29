@@ -51,4 +51,27 @@ class TokenServicioTest {
         var usuario = new VerificadorTokenInterno((ECPublicKey) par.getPublic(), Clock.fixed(T0, ZoneOffset.UTC), "gateway");
         assertThatThrownBy(() -> usuario.verificar(token)).isInstanceOf(ErrorNegocio.class);
     }
+
+    @Test
+    void cadaOrigenSeVerificaConSuPropiaClave() {
+        var parGateway = ClavesToken.generarPar();
+        var parPlataforma = ClavesToken.generarPar();
+        var verificador = new VerificadorTokenServicio(
+                origen -> switch (origen) {
+                    case "gateway" -> (java.security.interfaces.ECPublicKey) parGateway.getPublic();
+                    case "plataforma" -> (java.security.interfaces.ECPublicKey) parPlataforma.getPublic();
+                    default -> null;
+                }, java.time.Clock.systemUTC(), "identidad");
+        var delGateway = new EmisorTokenServicio("gateway", (java.security.interfaces.ECPrivateKey) parGateway.getPrivate(), java.time.Clock.systemUTC(), java.time.Duration.ofMinutes(1));
+        var dePlataforma = new EmisorTokenServicio("plataforma", (java.security.interfaces.ECPrivateKey) parPlataforma.getPrivate(), java.time.Clock.systemUTC(), java.time.Duration.ofMinutes(1));
+        var intruso = new EmisorTokenServicio("plataforma", (java.security.interfaces.ECPrivateKey) parGateway.getPrivate(), java.time.Clock.systemUTC(), java.time.Duration.ofMinutes(1));
+        var desconocido = new EmisorTokenServicio("inventario", (java.security.interfaces.ECPrivateKey) parPlataforma.getPrivate(), java.time.Clock.systemUTC(), java.time.Duration.ofMinutes(1));
+
+        assertThat(verificador.verificar(delGateway.emitir("identidad", java.util.List.of("*"))).origen()).isEqualTo("gateway");
+        assertThat(verificador.verificar(dePlataforma.emitir("identidad", java.util.List.of("alta"))).origen()).isEqualTo("plataforma");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> verificador.verificar(intruso.emitir("identidad", java.util.List.of("alta"))))
+                .as("firmar con la clave de otro servicio no suplanta al origen").isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> verificador.verificar(desconocido.emitir("identidad", java.util.List.of("alta"))))
+                .isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+    }
 }

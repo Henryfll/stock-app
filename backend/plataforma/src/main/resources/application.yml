@@ -40,3 +40,7 @@ stockapp:
     token-interno:
       clave-publica: ${TOKEN_INTERNO_CLAVE_PUBLICA:}
       emisor: gateway
+  integracion:
+    identidad-url: ${IDENTIDAD_URL:http://localhost:8081}
+    # PEM de la clave privada con la que plataforma firma sus llamadas internas (del gestor de secretos)
+    clave-privada: ${PLATAFORMA_CLAVE_PRIVADA:}

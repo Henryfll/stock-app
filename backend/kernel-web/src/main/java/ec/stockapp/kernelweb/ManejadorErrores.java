@@ -16,6 +16,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 
 /** Convierte los errores en {@code application/problem+json} (RFC 9457) con un código estable. */
 @RestControllerAdvice
@@ -43,6 +46,24 @@ public class ManejadorErrores {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ProblemDetail> alManejarCuerpoIlegible(HttpMessageNotReadableException error) {
         return respuesta(problema(CodigoError.VALIDACION, "No pudimos leer los datos enviados."));
+    }
+
+    /** Rutas inexistentes, métodos y tipos de contenido no admitidos: errores del cliente, no del servidor. */
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotAcceptableException.class})
+    ResponseEntity<ProblemDetail> alManejarSolicitudNoAdmitida(Exception error) {
+        HttpStatusCode estado = ((ErrorResponse) error).getStatusCode();
+        ProblemDetail problema = problema(estado.value() == 404 ? CodigoError.NO_ENCONTRADO : CodigoError.VALIDACION,
+                estado.value() == 404 ? CodigoError.NO_ENCONTRADO.mensaje() : "La petición no se puede atender así.");
+        problema.setStatus(estado.value());
+        return respuesta(problema);
+    }
+
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    ResponseEntity<ProblemDetail> alManejarParametroInvalido(Exception error) {
+        return respuesta(problema(CodigoError.VALIDACION, "Hay un dato de la dirección que no es válido."));
     }
 
     @ExceptionHandler(Exception.class)

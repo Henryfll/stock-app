@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Operaciones de la propia cuenta: sesiones, contraseña, términos y recorrido (RF-10, 42, 46, 49, 50). */
 @RestController
-@RequestMapping("/api/v1/cuenta")
+// la misma cuenta se administra desde la PWA (negocios) y desde el panel (administradores)
+@RequestMapping({"/api/v1/cuenta", "/admin/api/v1/cuenta"})
 public class ControladorCuenta {
 
     public record CambiarClave(@NotBlank String claveActual, @NotBlank String claveNueva) {

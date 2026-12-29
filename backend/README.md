@@ -1,4 +1,4 @@
-# Backend — microservicios (hitos 1 a 3)
+# Backend — microservicios (hitos 1 a 4)
 
 Requisitos y decisiones: [`../docs/requerimientos-backend.md`](../docs/requerimientos-backend.md).
 Nombres de paquete y artefactos (`ec.stockapp`, `stock-app-*`) son provisionales.
@@ -89,6 +89,50 @@ eventos desde RabbitMQ (hoy se aplican por `/internal/referencias/**`, con la mi
 Pendiente: el transporte real por RabbitMQ (publicador del relevo y consumidores). No se pudo probar aquí por falta de
 Docker; hasta entonces los eventos solo llegan por el puente HTTP.
 
-## Siguiente: hito 4
+## Hito 4: plataforma y administradores
 
-`plataforma`: administradores con TOTP, catálogos globales, alta de negocios con su saga y registro del administrador.
+- **Administradores** (BE-25): contraseña más TOTP (RFC 6238, probado con los vectores oficiales). El código no se
+  reutiliza; el secreto se guarda cifrado (AES-GCM) y la base exige que todo administrador lo tenga. Se crean por
+  script (`POST /internal/administradores`, devuelve la contraseña y el enlace TOTP una sola vez) y uno restablece al
+  otro (`/admin/api/v1/administradores/{id}/restablecer`), nunca a sí mismo. La sesión dura 30 min de inactividad y
+  12 h; el bloqueo es el mismo de los negocios (5 intentos, 15 min).
+- **Reautenticación** (AD-06): `POST /admin/api/v1/auth/reautenticar` (contraseña + código nuevo) vale 5 minutos y
+  viaja en el token interno. `@RequiereReautenticacion` la exige en baja, cambios de tarifa de IVA y restablecimiento
+  de administradores; `@SoloAdministrador` cierra la superficie `/admin/api/**` a las cuentas de negocio.
+- **Gateway del panel**: perfil `admin` (`SPRING_PROFILES_ACTIVE=admin`) con cookie `asid` y solo sus rutas; la
+  cookie de la PWA no sirve en el panel ni al revés.
+- **Plataforma**:
+  - *Alta* de un negocio como saga (validación del RUC, correo del dueño en identidad, primer local, activación) con
+    avance por paso, reintento y RUC liberado si el alta falla. La contraseña temporal sale una sola vez, en la
+    respuesta del alta; no se guarda en ninguna tabla, evento ni registro.
+  - *Ciclo de vida*: suspender, reactivar y dar de baja (confirmando el RUC). El cambio, su registro y su evento van
+    en una transacción; después se espera la confirmación de identidad y repetir la acción solo reintenta esa
+    confirmación.
+  - *Catálogos globales*: tarifas de IVA (con reemplazante obligatoria), formas de pago, tipos de negocio con sus
+    categorías y contacto de soporte; vienen precargados y cada cambio sube la versión y se publica completo.
+  - *Registro del administrador*: de solo inserción (disparador y rol sin permiso) y escrito junto al cambio.
+  - Búsqueda sin distinguir mayúsculas ni tildes por nombre, RUC, dueño y estado, con paginación y orden.
+- **Claves por servicio**: cada servicio que llama a otro firma con su propia clave (`stockapp.seguridad.token-interno.claves-servicio.<origen>`);
+  firmar con la clave de otro no suplanta el origen. Identidad conoce la de plataforma; auditoría, las de identidad y plataforma.
+- Los errores de ruta o método inexistente ahora son 404/405, no 500.
+
+Pendiente de plataforma: trámites de soporte con verificación (BE-22: reemplazo de dueño, corrección del RUC,
+contraseñas temporales de recuperación), solicitudes de baja de los dueños, vista previa del impacto de desactivar una
+tarifa (necesita inventario) y listar o cerrar las propias sesiones del administrador. El paso 3 del alta (primer local
+y categorías) queda `OMITIDO` hasta que `inventario-ventas` lo ofrezca en el hito 5.
+
+## Probar el panel en local
+
+```bash
+# claves: gateway, plataforma y la de cifrado del TOTP
+java -cp kernel/target/classes:<nimbus-jose-jwt.jar> ec.stockapp.kernel.seguridad.GenerarClaves
+java -cp kernel/target/classes:<nimbus-jose-jwt.jar> ec.stockapp.kernel.seguridad.GenerarClaves --cifrado
+```
+
+Variables: identidad (`TOKEN_INTERNO_CLAVE_PUBLICA`, `PLATAFORMA_CLAVE_PUBLICA`, `TOTP_CLAVE_CIFRADO`), plataforma
+(`TOKEN_INTERNO_CLAVE_PUBLICA`, `PLATAFORMA_CLAVE_PRIVADA`, `IDENTIDAD_URL`) y el gateway del panel
+(`SPRING_PROFILES_ACTIVE=admin`, `GATEWAY_CLAVE_PRIVADA`, `IDENTIDAD_URL`, `PLATAFORMA_URL`).
+
+## Siguiente: hito 5
+
+`inventario-ventas`: catálogo (productos, categorías, presentaciones, códigos de barras) y el paso 3 del alta.

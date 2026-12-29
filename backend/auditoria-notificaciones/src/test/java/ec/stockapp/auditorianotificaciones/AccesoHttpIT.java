@@ -32,7 +32,7 @@ class AccesoHttpIT extends BaseAuditoriaIT {
     @Autowired ServicioRegistro registro;
 
     final EmisorTokenInterno usuarios = new EmisorTokenInterno(clavePrivada(), Clock.systemUTC(), Duration.ofSeconds(45), "gateway");
-    final EmisorTokenServicio servicios = new EmisorTokenServicio("identidad", clavePrivada(), Clock.systemUTC(), Duration.ofMinutes(2));
+    final EmisorTokenServicio servicios = new EmisorTokenServicio("gateway", clavePrivada(), Clock.systemUTC(), Duration.ofMinutes(2));
 
     @BeforeEach
     void limpiar() {
