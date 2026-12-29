@@ -11,11 +11,11 @@ El tercer documento de la serie (el panel del administrador de la plataforma) es
 La PWA es la aplicación que usan **dueños y empleados** para operar un negocio: vender, mover stock, administrar productos, clientes y equipo. Es:
 
 - **100 % en línea.** No hay modo sin conexión ni venta diferida (documento general, «Fuera del alcance»). La app avisa con claridad cuándo no hay conexión y no pierde lo digitado.
-- **Mobile first,** instalable, pensada para un Android de gama baja con Chrome (RNF-04). Funciona también en computadora, donde se hace la carga inicial con Excel (RF-21). iPhone con Safari se atiende según la demanda.
+- **Mobile first,** instalable, pensada para un Android de gama baja con Chrome (RNF-04). Funciona también en computadora, donde se hace la carga inicial con Excel (RF-21). iPhone con Safari se atiende según la demanda. **Navegadores soportados en el MVP:** las dos últimas versiones de Chrome en Android y de Chrome, Edge y Firefox en computadora.
 - **Solo presentación y captura.** Ningún cálculo ni permiso de la interfaz es la autoridad: el servidor valida todo (RNF-12). La interfaz oculta lo que el usuario no puede hacer y muestra un cálculo de vista previa, pero acepta siempre la respuesta del servidor.
 - **Una sola app para todos los roles.** Lo que cada persona ve depende de los permisos de su rol y de sus locales, que el servidor le entrega.
 
-Fuera del alcance del MVP: venta sin conexión, notificaciones push (sin push, decisión del documento general), aplicación nativa, impresión de etiquetas (RF-69), comprobantes por WhatsApp (RF-64), reportes y exportaciones (RF-66), caja (RF-68), ventas a crédito (RF-65) y la optimización de escritorio de la fase 2 (RF-71).
+Fuera del alcance del MVP: modo oscuro (un solo tema claro), venta sin conexión, notificaciones push (sin push, decisión del documento general), aplicación nativa, impresión de etiquetas (RF-69), comprobantes por WhatsApp (RF-64), reportes y exportaciones (RF-66), caja (RF-68), ventas a crédito (RF-65) y la optimización de escritorio de la fase 2 (RF-71).
 
 ## 2. Stack tecnológico
 
@@ -35,7 +35,7 @@ Fuera del alcance del MVP: venta sin conexión, notificaciones push (sin push, d
 | Escaneo | API nativa `BarcodeDetector` en Chrome Android, con `@zxing/browser` como alternativa cargada bajo demanda | Rápido donde se puede, funcional donde no (iPhone) |
 | Fotos | Compresión en el navegador con `canvas` antes de subir | RNF-11 |
 | Idioma | Solo español de Ecuador (`es-EC`), textos centralizados | Un mensaje en un solo lugar; cambiar de idioma no está en el MVP |
-| Pruebas | Vitest o Jest con Testing Library, Playwright para extremo a extremo y axe para accesibilidad (Karma está en desuso) | Ver sección 12 |
+| Pruebas | Vitest con Testing Library, Playwright para extremo a extremo y axe para accesibilidad (Karma está en desuso) | Ver sección 12 |
 | Calidad | ESLint, Prettier y presupuestos de tamaño en la integración continua | Evitar que el paquete crezca sin control |
 
 ## 3. Arquitectura de la aplicación
@@ -270,7 +270,7 @@ Los mensajes usan lenguaje cotidiano y sin términos contables en las pantallas 
 - El service worker **solo guarda en caché la cáscara de la app** (HTML, JavaScript, estilos, íconos y fuentes con nombres con huella). Las rutas `/api/**` van siempre a la red, sin caché, para no mostrar datos viejos ni guardar datos sensibles.
 - Sin conexión, la app abre su cáscara y muestra un aviso claro; no ofrece operaciones.
 - Al detectar una versión nueva, un aviso («Hay una versión nueva») permite recargar; si el usuario está en medio de una operación, la recarga espera a que termine y los borradores se conservan.
-- Un encabezado de versión enviado a cada petición permite al servidor responder que el cliente está desactualizado (código por definir con el backend), y la app obliga a recargar.
+- Un encabezado de versión enviado a cada petición permite al servidor responder que el cliente está desactualizado (`426` con el código `CLIENTE_DESACTUALIZADO`, BE-97), y la app obliga a recargar.
 
 ### 8.3 Fotos (RNF-11)
 
@@ -282,7 +282,7 @@ Los mensajes usan lenguaje cotidiano y sin términos contables en las pantallas 
 
 - **Política de seguridad de contenido (CSP)** estricta: sin scripts en línea ni orígenes de terceros; solo el dominio propio, el API y el almacenamiento de fotos.
 - Angular escapa lo que se interpola; está prohibido `bypassSecurityTrust*` y `innerHTML` con datos del usuario, y una regla de ESLint lo hace cumplir.
-- Sin analítica ni scripts de terceros que reciban datos del usuario. El registro de errores, si se usa, elimina correos, nombres, identificaciones y cualquier dato personal antes de enviar (RNF-09).
+- Sin analítica ni scripts de terceros que reciban datos del usuario. Los errores del cliente se envían al propio backend (BE-96), sin servicios externos de registro, y se eliminan correos, nombres, identificaciones y cualquier dato personal antes de enviar (RNF-09).
 - Cabeceras de seguridad servidas junto con la aplicación (HSTS, `X-Content-Type-Options`, política de referente y de permisos limitada a cámara).
 - Al cerrar sesión se borran la memoria de la aplicación, el borrador y el estado del usuario.
 - Revisión de dependencias en la integración continua y bloqueo de versiones con el archivo de bloqueo.
@@ -341,9 +341,4 @@ Técnicas: rutas y escáner con carga diferida, `OnPush` y señales, desplazamie
 
 ## 15. Decisiones técnicas pendientes
 
-- [ ] ¿Versión de Angular y ejecutor de pruebas (Vitest o Jest)? Se fija al crear el proyecto con las versiones estables vigentes.
-- [ ] ¿Nombre de la app, dominio, identidad visual e íconos?
-- [ ] ¿Qué navegadores y versiones se soportan en el MVP (por ejemplo, las dos últimas versiones de Chrome en Android) y cuándo se atiende Safari en iPhone?
-- [ ] ¿Se usa un servicio de registro de errores? Si se usa, debe poder eliminar datos personales antes de enviar y el proveedor debe revisarse con el criterio de privacidad (RNF-09).
-- [ ] ¿Código de «cliente desactualizado» del backend para obligar a recargar la app?
-- [ ] ¿Modo oscuro? Hoy no está en el alcance.
+No quedan decisiones técnicas pendientes. Las decisiones de infraestructura, sesión, versiones, nombres provisionales y operación quedaron registradas en las secciones de este documento y en las decisiones 17 a 20 del documento general. Lo que se descubra al construir se agrega aquí.

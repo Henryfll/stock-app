@@ -13,11 +13,11 @@ El panel es la aplicación web que usa el **equipo que opera la plataforma** (el
 - **Más restringida que la PWA.** El administrador **no ve ni modifica las ventas, el stock, los productos ni los clientes de ningún negocio**, ni siquiera con permiso del dueño: no existe un modo de soporte con acceso a esos datos. Ayuda a los negocios desde las funciones de su propio panel (RF-48).
 - **Solo presentación y captura.** Toda regla, permiso y validación la hace el servidor; la interfaz guía y evita errores, pero nunca es la autoridad (RNF-12).
 
-Fuera del alcance del MVP: cobro y planes de pago (RF-72), medición de uso por negocio (RF-74), roles de soporte con permisos distintos (RF-73), alta de administradores desde la pantalla (se crean por script, RF-59), y cualquier edición de datos de un negocio.
+Fuera del alcance del MVP: modo oscuro, cobro y planes de pago (RF-72), medición de uso por negocio (RF-74), roles de soporte con permisos distintos (RF-73), alta de administradores desde la pantalla (se crean por script, RF-59), y cualquier edición de datos de un negocio.
 
 ## 2. Quién usa el panel
 
-En el MVP hay **al menos dos administradores**, con los mismos permisos, creados directamente en la base de datos sin pantalla de registro (RF-59). Cada uno puede restablecer el acceso del otro. En la fase 2 se agregan roles de soporte con permisos distintos (RF-73), por lo que cada acción del panel se declara con un permiso de administrador desde el inicio, aunque hoy todos los tengan.
+En el MVP hay **al menos dos administradores, que son dos personas distintas** (decisión tomada), con los mismos permisos, creados directamente en la base de datos sin pantalla de registro (RF-59). Cada uno puede restablecer el acceso del otro. En la fase 2 se agregan roles de soporte con permisos distintos (RF-73), por lo que cada acción del panel se declara con un permiso de administrador desde el inicio, aunque hoy todos los tengan.
 
 ## 3. Stack tecnológico
 
@@ -106,7 +106,7 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 | AD-30 | Bandeja de trámites de soporte con su estado (abierto, verificado, rechazado, cerrado) y los filtros por tipo, negocio y fecha | RF-60 | Tipos: recuperación de acceso, cambio de correo de un dueño, cambio de dueño, corrección de datos del negocio y solicitud de baja |
 | AD-31 | Asistente de verificación de identidad, con la lista de lo que debe comprobarse según el tipo de trámite y el resultado de cada comprobación | RF-60, BE-22 | Cédula o RUC, correo registrado y datos del negocio; para un empleado, confirmación del dueño; para un cambio de dueño, el documento que acredite el traspaso; **no se suben ni se guardan copias de documentos** |
 | AD-32 | Registrar quién verificó, qué verificó y cuándo, y rechazar el trámite si la verificación falla | RF-60 | La verificación es obligatoria antes de cualquier cambio de cuenta |
-| AD-33 | Asignar una contraseña temporal a una cuenta tras la verificación | RF-47, 49, 60, BE-22 | Se genera con un valor aleatorio seguro y se muestra **una sola vez**; caduca a los 7 días; ver sección 7 sobre cómo se entrega |
+| AD-33 | Asignar una contraseña temporal a una cuenta tras la verificación | RF-47, 49, 60, BE-22 | Se genera con un valor aleatorio seguro y se muestra **una sola vez**; caduca a los 7 días; se entrega por llamada telefónica (sección 7) |
 | AD-34 | Cambiar el correo de un dueño tras verificarlo | RF-60, BE-22 | Se avisa al correo anterior y al solicitante; el correo nuevo no puede existir ya en la plataforma |
 | AD-35 | Reemplazar a un dueño | RF-57, BE-22 | El dueño nuevo recibe nombre, correo y contraseña temporal; el anterior pierde el acceso al instante y se avisa a los demás dueños; ver la restricción por tipo de contribuyente en la sección 6.3 |
 | AD-36 | Atender las solicitudes de baja enviadas por los dueños, con verificación de identidad | RF-45, 60 | Al aprobarla se ejecuta AD-26; si se rechaza, se informa al solicitante |
@@ -170,7 +170,7 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 - **Dominio y sesión propios.** Cookie distinta y de solo ese dominio; no comparte nada con la PWA ni se acepta una sesión de la PWA en el panel, y viceversa.
 - **Segundo factor obligatorio** para toda sesión del administrador, y reautenticación para las acciones sensibles (AD-06).
 - **Red.** El panel no se restringe por red (decisión tomada): se puede abrir desde cualquier lugar, por lo que el segundo factor obligatorio, la reautenticación en las acciones sensibles y el bloqueo por intentos fallidos son las defensas.
-- **Contraseñas temporales.** Se generan en el servidor, se muestran una sola vez, no se guardan en el registro, ni en el correo, ni en la memoria del navegador más allá de esa pantalla, y caducan a los 7 días. Se entregan por un medio distinto al de la solicitud (RF-60).
+- **Contraseñas temporales.** Se generan en el servidor, se muestran una sola vez, no se guardan en el registro, ni en el correo, ni en la memoria del navegador más allá de esa pantalla, y caducan a los 7 días. Se entregan por un medio distinto al de la solicitud (RF-60): una **llamada telefónica** del administrador al número que consta en la ficha del negocio, tras confirmar que habla con el solicitante verificado, en la que le dicta la contraseña una sola vez; no se envían por correo ni por mensajería escrita. Este procedimiento se documenta con el equipo de soporte junto con el de verificación de identidad.
 - **Datos personales.** El panel maneja correos, cédulas y RUC de terceros; se muestran solo cuando hacen falta, no se guardan en el equipo y el registro del administrador no copia documentos (RNF-09).
 - **Política de seguridad de contenido (CSP)** estricta, sin scripts de terceros ni analítica; cabeceras de seguridad (HSTS, `X-Content-Type-Options`, política de referente); sin `bypassSecurityTrust*` ni `innerHTML` con datos externos.
 - **Sin datos de operación.** El panel no tiene pantallas ni llamadas a ventas, stock, productos ni clientes de un negocio, y el servidor no las expone en su superficie (documento del backend, sección 7.5). Una prueba lo comprueba.
@@ -256,7 +256,4 @@ Estas decisiones ya están tomadas y no se vuelven a discutir aquí. Las dos pri
 
 ## 15. Decisiones técnicas pendientes
 
-- [ ] ¿Cómo se entrega la contraseña temporal por un medio distinto al de la solicitud (llamada, mensajería)? Es un procedimiento operativo que debe documentarse con el equipo de soporte, junto con el procedimiento de verificación de identidad (RF-60).
-- [ ] ¿El número mínimo de administradores es dos y quién custodia sus accesos? Se debe definir antes del lanzamiento.
-- [ ] ¿Dominio del panel, nombre visible e identidad visual?
-- [ ] ¿Códigos de error y recursos de la sección 10 acordados con el backend antes de construir?
+No quedan decisiones técnicas pendientes. Las decisiones de infraestructura, sesión, versiones, nombres provisionales y operación quedaron registradas en las secciones de este documento y en las decisiones 17 a 20 del documento general. Lo que se descubra al construir se agrega aquí.

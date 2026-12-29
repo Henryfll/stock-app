@@ -21,8 +21,8 @@ Fuera del backend del MVP (ver sección 14): facturación electrónica, planes d
 
 | Capa | Elección | Motivo |
 | --- | --- | --- |
-| Lenguaje | Java 21 LTS como mínimo (Java 25 LTS si el hosting lo soporta al iniciar) | Hilos virtuales, `record`, `sealed`, patrones; soporte a largo plazo |
-| Framework | Spring Boot (última versión estable de la serie 3.5 o 4.x al iniciar), con Spring Cloud solo donde aporte | Estándar de la industria; cada servicio es una aplicación Spring Boot |
+| Lenguaje | Java 25 LTS (decisión tomada; se fija la versión de parche estable al crear el proyecto) | Hilos virtuales, `record`, `sealed`, patrones; soporte a largo plazo |
+| Framework | Spring Boot 4.x, última versión estable al crear el proyecto (decisión tomada), con Spring Cloud solo donde aporte | Estándar de la industria; cada servicio es una aplicación Spring Boot |
 | Gateway | Spring Cloud Gateway | Entrada única, autenticación, enrutamiento y límites de tasa |
 | Modularidad interna | Spring Modulith dentro de `inventario-ventas` | Ese servicio es grueso; sus módulos se verifican en las pruebas |
 | Base de datos | PostgreSQL 17 (mínimo 16): un servidor, un esquema por servicio | `NUMERIC` exacto, transacciones robustas, `timestamptz`, restricciones de integridad |
@@ -195,6 +195,8 @@ Cada fila resume lo que el backend debe exponer y garantizar. La columna «Serv.
 
 ### 4.3 Plataforma (administrador)
 
+La lista de recursos que el panel necesita del contrato `/admin/api/v1` está en la sección 10 del documento del panel y forma parte de este alcance.
+
 | ID | Serv. | Requerimiento | Notas |
 | --- | --- | --- | --- |
 | BE-20 | PL, IA, IV | Dar de alta un negocio, su primer local y su primer dueño mediante la saga de la sección 3.6 | RF-55; valida el RUC (sección 8.1) y la unicidad del RUC y del correo; precarga categorías (RF-41) |
@@ -283,6 +285,8 @@ Cada fila resume lo que el backend debe exponer y garantizar. La columna «Serv.
 | BE-92 | todos | Publicar eventos con bandeja de salida y consumirlos de forma idempotente | sección 3.4 |
 | BE-93 | AN | Enviar correos con reintentos y retroceso exponencial, sin incluir nunca contraseñas temporales | RF-60; sección 9.1 |
 | BE-94 | todos | Autenticar las llamadas entre servicios con tokens de servicio de corta vida y audiencia restringida | sección 7.4 |
+| BE-96 | GW | Recibir errores del cliente (PWA y panel) en un endpoint propio, con límite de tamaño y de tasa, descartar campos con datos personales y registrarlos con el identificador de correlación | RNF-09; los errores quedan en CloudWatch, sin servicios externos; ver FE-95 |
+| BE-97 | GW | Comparar el encabezado `X-App-Version` de cada petición con la versión mínima soportada y responder `426` con el código `CLIENTE_DESACTUALIZADO` cuando el cliente sea más viejo | La PWA y el panel obligan a recargar; la versión mínima es configuración, no código |
 | BE-95 | todos | Propagar un identificador de correlación y trazas distribuidas en cada petición y evento | sección 11 |
 
 ## 5. Modelo de datos
@@ -516,6 +520,7 @@ Cada servicio ejecuta el proceso de reenvío de su bandeja de salida. Sesiones v
 - **Rutas por servicio** detrás del gateway: `/api/v1/identidad/**` y `/api/v1/equipo/**` hacia IA; `/api/v1/negocio/**` hacia PL; `/api/v1/inventario/**`, `/api/v1/catalogo/**`, `/api/v1/ventas/**` y `/api/v1/clientes/**` hacia IV; `/api/v1/auditoria/**` hacia AN. La superficie del administrador usa `/admin/api/v1/**`. El cliente solo conoce el gateway.
 - **Versionado** por ruta (`/api/v1`). Un cambio incompatible exige una versión nueva.
 - **Errores** en `application/problem+json` (RFC 9457) con un `code` estable (por ejemplo `STOCK_INSUFICIENTE`, `PERMISO_DENEGADO`, `NEGOCIO_SUSPENDIDO`, `RUC_INVALIDO`, `CODIGO_DUPLICADO`, `CAMBIO_CONTRASENA_REQUERIDO`) y un mensaje en español en lenguaje cotidiano (RNF-01). El cliente decide su comportamiento por el `code`, no por el texto. Los errores de un servicio caído o lento se traducen en `SERVICIO_NO_DISPONIBLE`, sin exponer detalles.
+- **Cliente desactualizado:** cada petición lleva `X-App-Version`; si es menor que la mínima soportada, el gateway responde `426` con el código `CLIENTE_DESACTUALIZADO` (BE-97).
 - **Idempotencia:** los documentos llevan `operacion_id` en el cuerpo; un reintento devuelve el resultado original.
 - **Paginación** por cursor (kárdex, ventas, registros), con límite máximo por página.
 - **Dinero y cantidades** como cadenas decimales en JSON (`"12.50"`) para no perder exactitud; nunca como números de coma flotante.
@@ -588,6 +593,8 @@ El `kernel` contiene solo código técnico y reglas puras compartidas; **nunca**
 
 Los nombres de producto son los vigentes al escribir este documento y se confirman al aprovisionar. La infraestructura se define como código (por ejemplo Terraform o AWS CDK) para poder recrear cada entorno.
 
+**Nombres provisionales (decisión tomada).** El proyecto arranca con nombres de trabajo: paquete raíz `ec.stockapp`, artefactos con el prefijo `stock-app`. El nombre comercial, los dominios y la identidad visual se definen antes del piloto; los dominios y los nombres visibles viven en la configuración por entorno, de modo que cambiarlos después es barato.
+
 El entorno local se levanta con `docker compose up` y un comando para ejecutar los servicios; un perfil `dev` precarga un negocio de ejemplo en todos los servicios.
 
 ## 14. Preparado para la fase 2 y fuera del MVP
@@ -628,5 +635,4 @@ El hito 1 se debe cerrar antes de escribir cualquier servicio de negocio, porque
 
 ## 16. Decisiones técnicas pendientes
 
-- [ ] ¿Versión exacta de Java y de Spring Boot al iniciar? Se fija al crear el proyecto con las versiones estables vigentes.
-- [ ] ¿Paquete raíz y nombre del artefacto?
+No quedan decisiones técnicas pendientes. Las decisiones de infraestructura, sesión, versiones, nombres provisionales y operación quedaron registradas en las secciones de este documento y en las decisiones 17 a 20 del documento general. Lo que se descubra al construir se agrega aquí.
