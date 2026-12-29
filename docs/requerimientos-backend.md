@@ -292,7 +292,7 @@ Cada fila resume lo que el backend debe exponer y garantizar. La columna «Serv.
 
 ### 5.1 Convenciones
 
-- Claves primarias `BIGINT GENERATED ALWAYS AS IDENTITY` por esquema (decisión 15). Si se quiere un número de venta consecutivo por negocio, se agrega como columna aparte con una tabla de contadores. El `operacion_id` (UUID) es una columna distinta y nunca la clave.
+- Claves primarias `BIGINT GENERATED ALWAYS AS IDENTITY` por esquema (decisión 15). Además, cada venta lleva un **número consecutivo por negocio** (columna `numero`, único por `(negocio_id, numero)`) tomado de la tabla `contador_negocio` con `UPDATE contador_negocio SET ultimo = ultimo + 1 WHERE negocio_id = :id AND tipo = 'VENTA' RETURNING ultimo` dentro de la misma transacción de la venta, tomándolo al final de la transacción para que el bloqueo dure lo mínimo; si la transacción se revierte, el número no se consume y no quedan saltos; las ventas anuladas conservan su número. El `operacion_id` (UUID) es una columna distinta y nunca la clave.
 - Fechas y horas en `timestamptz` guardadas en UTC con la hora de la base (`now()`), no la del cliente (regla 27). Fechas sin hora (caducidad, vigencia de tarifas) en `date`.
 - Dinero y cantidades en `NUMERIC(14,2)` (regla 28). En Java, `BigDecimal` con `RoundingMode.HALF_UP` y objetos de valor `Dinero` y `Cantidad`; nunca `double`.
 - Toda tabla de negocio lleva `negocio_id NOT NULL` con índice que lo incluye como primer campo, y llaves foráneas compuestas `(negocio_id, id)` dentro del mismo esquema, para que una fila no apunte a otro negocio.
@@ -327,7 +327,7 @@ erDiagram
 | --- | --- | --- |
 | `identidad-acceso` (`identidad`) | `cuenta`, `sesion`, `intento_ingreso`, `token_recuperacion`, `aceptacion_terminos`, `membresia`, `membresia_local`, `rol`, `rol_permiso`, `permiso`, `preferencia_cuenta` | `negocio_estado_ref`, `local_ref` |
 | `plataforma` (`plataforma`) | `negocio`, `solicitud_baja`, `alta_negocio` (saga), `tarifa_iva`, `forma_pago`, `tipo_negocio`, `tipo_negocio_categoria`, `parametro_plataforma`, `acceso_soporte`, `tramite_soporte`, `aceptacion_aviso`, `registro_admin_local` | — |
-| `inventario-ventas` (`inventario`) | `local`, `producto`, `categoria`, `unidad`, `presentacion`, `codigo_barras`, `secuencia_codigo`, `lote`, `saldo`, `producto_costo`, `documento`, `documento_linea`, `movimiento_kardex`, `conteo`, `conteo_linea`, `venta`, `venta_linea`, `venta_anulacion`, `devolucion`, `devolucion_linea`, `cliente`, `carga_excel` | `tarifa_iva_ref`, `forma_pago_ref`, `tipo_negocio_ref`, `negocio_estado_ref` |
+| `inventario-ventas` (`inventario`) | `local`, `producto`, `categoria`, `unidad`, `presentacion`, `codigo_barras`, `secuencia_codigo`, `lote`, `saldo`, `producto_costo`, `documento`, `documento_linea`, `movimiento_kardex`, `conteo`, `conteo_linea`, `venta`, `venta_linea`, `venta_anulacion`, `contador_negocio`, `devolucion`, `devolucion_linea`, `cliente`, `carga_excel` | `tarifa_iva_ref`, `forma_pago_ref`, `tipo_negocio_ref`, `negocio_estado_ref` |
 | `auditoria-notificaciones` (`auditoria`) | `registro_accion`, `registro_admin`, `correo_pendiente` | — |
 | Todos | `evento_salida`, `evento_procesado`, `shedlock` | — |
 
@@ -562,6 +562,8 @@ backend/
 
 El `kernel` contiene solo código técnico y reglas puras compartidas; **nunca** entidades de dominio de un servicio, para no volver a acoplarlos. Cada servicio es un proyecto Spring Boot con su propia imagen y sus migraciones Flyway en `src/main/resources/db/migration`.
 
+**Despliegue (decisión tomada).** Una plataforma de contenedores administrada (por ejemplo ECS, Cloud Run o similar) con réplicas, despliegues graduales y comprobaciones de salud, y un PostgreSQL administrado con respaldo continuo y recuperación a un punto en el tiempo (RNF-07), en una región cercana a Ecuador. Sin Kubernetes propio en el MVP. El proveedor concreto se elige al iniciar el proyecto.
+
 El entorno local se levanta con `docker compose up` y un comando para ejecutar los servicios; un perfil `dev` precarga un negocio de ejemplo en todos los servicios.
 
 ## 14. Preparado para la fase 2 y fuera del MVP
@@ -602,11 +604,9 @@ El hito 1 se debe cerrar antes de escribir cualquier servicio de negocio, porque
 
 ## 16. Decisiones técnicas pendientes
 
-- [ ] ¿Dónde y cómo se despliegan los contenedores? Una plataforma de contenedores administrada (por ejemplo ECS, Cloud Run o similar) suele ser más práctica para un equipo pequeño que operar Kubernetes propio; tiene que ofrecer base administrada con respaldo continuo y recuperación a un punto en el tiempo (RNF-07), RabbitMQ administrado o autoalojado y una región cercana a Ecuador.
 - [ ] ¿RabbitMQ administrado o autoalojado? El costo operativo de la mensajería es el más alto que añade la arquitectura.
 - [ ] ¿Qué proveedor de correo transaccional y de almacenamiento de objetos se usará?
 - [ ] ¿Sesión por cookie o por encabezado `Authorization`? Se decide al definir el documento de la PWA; la recomendación es la cookie HttpOnly.
-- [ ] ¿El número de venta es consecutivo por negocio o basta el identificador secuencial del esquema? Un consecutivo por negocio es más natural para el dueño pero añade un contador que serializa las ventas del negocio.
 - [ ] **Costo promedio con entradas sin costo.** El modelo de `cantidad_costeada` (sección 6.3) debe validarse con casos reales (entrada sin costo, venta, ajuste de costo posterior) antes de implementarlo; conviene definir con un contador el valor de la utilidad en esos casos.
 - [ ] ¿Se cachea la introspección de sesión unos segundos si la latencia lo exige? El MVP no cachea para que la revocación sea inmediata.
 - [ ] ¿Versión exacta de Java y de Spring Boot al iniciar? Se fija al crear el proyecto con las versiones estables vigentes.

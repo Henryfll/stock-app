@@ -24,7 +24,7 @@ Fuera del alcance del MVP: venta sin conexión, notificaciones push (sin push, d
 | Framework | Angular (última versión estable al iniciar), componentes independientes (`standalone`), señales (`signal`) y detección de cambios sin zona (`zoneless`) | Estructura completa y conocida para un equipo con experiencia en Java; las señales y la ausencia de zona reducen trabajo en gama baja |
 | Lenguaje | TypeScript en modo estricto | Evita errores de tipos con dinero y cantidades |
 | Compilación | Angular CLI con el constructor `esbuild`, rutas con carga diferida y `@defer` | Paquete inicial pequeño; el escáner y la carga de Excel se descargan solo al usarse |
-| Interfaz | Angular Material con CDK y un tema propio (a confirmar, ver sección 15) | Accesible por defecto; el CDK trae desplazamiento virtual, diálogos y foco |
+| Interfaz | Angular Material con CDK y un tema propio (decisión tomada) | Accesible por defecto; el CDK trae desplazamiento virtual, diálogos y foco |
 | Estilos | SCSS con variables de diseño (colores, espacios, tamaño táctil mínimo de 48 px) | RNF-10 |
 | Formularios | Formularios reactivos tipados | Validación clara y mensajes en español |
 | Estado | Servicios con señales por funcionalidad; NgRx SignalStore solo donde haya estado compartido complejo (la venta en curso) | Sin una librería global pesada |
@@ -342,7 +342,6 @@ Técnicas: rutas y escáner con carga diferida, `OnPush` y señales, desplazamie
 
 ## 15. Decisiones técnicas pendientes
 
-- [ ] ¿Biblioteca de interfaz: Angular Material (recomendada) con tema propio, o PrimeNG? Material es más ligera y accesible; PrimeNG trae más componentes ya hechos.
 - [ ] ¿Cookie de sesión (adoptada aquí) o encabezado `Authorization`? Confirmar con el gateway.
 - [ ] ¿Versión de Angular y ejecutor de pruebas (Vitest o Jest)? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Nombre de la app, dominio, identidad visual e íconos?
