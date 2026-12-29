@@ -5,6 +5,7 @@ import ec.stockapp.kernel.seguridad.EmisorTokenServicio;
 import ec.stockapp.plataforma.integracion.ClienteIdentidad;
 import ec.stockapp.plataforma.integracion.ClienteIdentidadHttp;
 import ec.stockapp.plataforma.integracion.ClienteInventario;
+import ec.stockapp.plataforma.integracion.ClienteInventarioHttp;
 import ec.stockapp.plataforma.integracion.SinInventario;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,9 +37,14 @@ class ConfiguracionPlataforma {
         return new ClienteIdentidadHttp(url, new EmisorTokenServicio("plataforma", ClavesToken.leerPrivada(clavePrivada), reloj, Duration.ofMinutes(2)));
     }
 
+    /** Con {@code stockapp.integracion.inventario-url} el paso 3 del alta crea el primer local; sin ella, se omite. */
     @Bean
     @ConditionalOnMissingBean
-    ClienteInventario clienteInventario() {
-        return new SinInventario();
+    ClienteInventario clienteInventario(@Value("${stockapp.integracion.inventario-url:}") String url,
+            @Value("${stockapp.integracion.clave-privada:}") String clavePrivada, Clock reloj) {
+        if (!StringUtils.hasText(url)) {
+            return new SinInventario();
+        }
+        return new ClienteInventarioHttp(url, new EmisorTokenServicio("plataforma", ClavesToken.leerPrivada(clavePrivada), reloj, Duration.ofMinutes(2)));
     }
 }

@@ -25,4 +25,9 @@ BEGIN
     END LOOP;
 END $$;
 
+-- Búsqueda de texto por similitud (BE-44): la extensión la instala el superusuario; los roles de migraciones
+-- solo necesitan ver el esquema public para usar sus clases de operador en los índices.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO inventario_migraciones;

@@ -1,4 +1,4 @@
-# Backend — microservicios (hitos 1 a 4)
+# Backend — microservicios (hitos 1 a 5)
 
 Requisitos y decisiones: [`../docs/requerimientos-backend.md`](../docs/requerimientos-backend.md).
 Nombres de paquete y artefactos (`ec.stockapp`, `stock-app-*`) son provisionales.
@@ -133,6 +133,47 @@ Variables: identidad (`TOKEN_INTERNO_CLAVE_PUBLICA`, `PLATAFORMA_CLAVE_PUBLICA`,
 (`TOKEN_INTERNO_CLAVE_PUBLICA`, `PLATAFORMA_CLAVE_PRIVADA`, `IDENTIDAD_URL`) y el gateway del panel
 (`SPRING_PROFILES_ACTIVE=admin`, `GATEWAY_CLAVE_PRIVADA`, `IDENTIDAD_URL`, `PLATAFORMA_URL`).
 
-## Siguiente: hito 5
+## Hito 5: inventario-ventas, catálogo
 
-`inventario-ventas`: catálogo (productos, categorías, presentaciones, códigos de barras) y el paso 3 del alta.
+- **Locales** (BE-30): crear, editar, desactivar y reactivar; el nombre es único sin importar mayúsculas y el código
+  del SRI, si se da, tiene 3 dígitos. Cada cambio publica `LocalCreado/Actualizado/Desactivado` para que identidad
+  limite a cada usuario a sus locales. Desactivar pregunta a `Existencias` si hay stock (regla 16).
+- **Categorías y unidades** (BE-42): de un nivel; las siete unidades comunes se cargan en el alta y el negocio crea
+  las suyas. Se desactivan, no se borran, y un producto conserva su categoría aunque se desactive.
+- **Productos** (BE-40, 41, 46, 47): eliminación lógica, duplicado (copia ficha, IVA, precio, foto, lotes y
+  presentaciones; no copia costo, stock ni códigos) y precio final con la tarifa vigente, redondeado al centavo.
+  Los permisos se piden **por campo**: cambiar precio o tarifa exige `CAMBIAR_PRECIOS`; costo, `VER_COSTOS_Y_UTILIDAD`
+  (sin él el campo ni viaja en la respuesta); lotes y mínimo, `DEFINIR_STOCK_MINIMO_Y_LOTES`. Editar con `version`
+  evita que dos ediciones se pisen.
+- **Presentaciones** (BE-42): equivalencia en unidad base, para compra y/o venta, con precio propio opcional (solo
+  quien cambia precios) o el de la base por la equivalencia.
+- **Códigos de barras** (BE-43, 45): únicos por negocio y para siempre —incluso de productos eliminados—, con un
+  principal y los adicionales que se quieran; si no se da, se genera `P000123` por negocio. La base rechaza cambiar o
+  borrar un código. `GET /api/v1/codigos/{codigo}` devuelve el ítem, cuántas unidades base representa y su precio.
+- **Búsqueda** (BE-44): por nombre sin tildes ni mayúsculas (índice `pg_trgm`) o por código exacto, que va primero;
+  con 2.000 productos responde muy por debajo de 1 s (lo comprueba una prueba).
+- **Alta** (paso 3 de la saga): `POST /internal/altas` crea unidades, categorías del tipo de negocio y el primer
+  local, de forma idempotente por `altaId`. Plataforma lo llama con `INVENTARIO_URL`; sin esa variable el paso queda
+  `OMITIDO`.
+- **Tarifas de IVA**: copia local alimentada por eventos de plataforma (versión más alta gana). Al dejar de regir una
+  tarifa, sus productos pasan a la reemplazante con el mismo precio sin IVA en todos los negocios. Los catálogos
+  sembrados en plataforma (V102) publican su evento al arrancar.
+- **Puente de eventos** (nuevo, `kernel-datos`): mientras RabbitMQ no esté cableado, el relevo de la bandeja entrega
+  cada evento por HTTP a los servicios configurados en `stockapp.eventos.puente.destinos`, con token firmado con la
+  clave del servicio emisor. Se activa al definir la clave (`PLATAFORMA_CLAVE_PRIVADA`, `IDENTIDAD_CLAVE_PRIVADA`,
+  `INVENTARIO_CLAVE_PRIVADA`); sin ella la bandeja solo acumula. Con él, auditoría ya recibe las acciones de
+  negocio y de administrador, identidad recibe los locales e inventario las tarifas.
+- **Gateway**: enruta `/api/v1/{locales,categorias,unidades,productos,presentaciones,codigos,tarifas-iva}` a inventario.
+
+Probado de punta a punta con los seis procesos reales y los roles de base: alta desde el panel → primer local →
+dueño entra a la PWA → crea un producto con presentación y escanea su código.
+
+Pendiente del catálogo: foto (carga a S3, hito 8), aviso por correo al dueño cuando una tarifa de IVA es reemplazada
+(falta la plantilla y el correo del dueño en inventario), vista previa de cuántos productos afecta desactivar una tarifa
+(plataforma aún no consulta a inventario), y crear una categoría "al asignarla" en un solo paso (hoy son dos llamadas).
+`Existencias` responde siempre "sin stock" hasta que el kárdex exista (hito 6).
+
+## Siguiente: hito 6
+
+`inventario-ventas`: kárdex, saldos, costo promedio, lotes, entradas, bajas, transferencias, conteos y la revisión
+nocturna, con las pruebas de concurrencia y de propiedades.

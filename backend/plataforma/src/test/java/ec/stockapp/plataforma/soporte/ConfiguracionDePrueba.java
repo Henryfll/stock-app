@@ -21,7 +21,7 @@ public class ConfiguracionDePrueba {
         }
 
         @Override
-        public void crearPrimerLocal(UUID altaId, long negocioId, long tipoNegocioId, String nombreLocal) {
+        public void crearPrimerLocal(UUID altaId, long negocioId, String nombreLocal, boolean controlaLotes, java.util.List<String> categorias) {
             if (falla) {
                 throw new IllegalStateException("inventario caído");
             }

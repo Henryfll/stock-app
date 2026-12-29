@@ -15,6 +15,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @AutoConfiguration
+@org.springframework.boot.context.properties.EnableConfigurationProperties(ec.stockapp.kerneldatos.outbox.PropiedadesPuente.class)
 public class KernelDatosAutoConfiguration {
 
     @Bean
@@ -33,6 +34,17 @@ public class KernelDatosAutoConfiguration {
     @ConditionalOnMissingBean
     ConsumidorIdempotente consumidorIdempotente(JdbcClient jdbc) {
         return new ConsumidorIdempotente(jdbc);
+    }
+
+    /** Solo si hay clave configurada: sin ella (y sin otro publicador) la bandeja acumula los eventos. */
+    @Bean
+    @ConditionalOnMissingBean(PublicadorDeEventos.class)
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("!'${stockapp.eventos.puente.clave-privada:}'.isEmpty()")
+    PublicadorDeEventos publicadorPuenteHttp(ec.stockapp.kerneldatos.outbox.PropiedadesPuente propiedades, tools.jackson.databind.json.JsonMapper json,
+            java.time.Clock reloj) {
+        var emisor = new ec.stockapp.kernel.seguridad.EmisorTokenServicio(propiedades.origen(),
+                ec.stockapp.kernel.seguridad.ClavesToken.leerPrivada(propiedades.clavePrivada()), reloj, java.time.Duration.ofMinutes(2));
+        return new ec.stockapp.kerneldatos.outbox.PublicadorPuenteHttp(propiedades, emisor, json);
     }
 
     @Bean

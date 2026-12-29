@@ -57,6 +57,7 @@ stockapp:
       claves-servicio:
         identidad: ${IDENTIDAD_CLAVE_PUBLICA:}
         plataforma: ${PLATAFORMA_CLAVE_PUBLICA:}
+        inventario: ${INVENTARIO_CLAVE_PUBLICA:}
   correo:
     # smtp en desarrollo (Mailpit) y en AWS (SES por SMTP); "registro" solo escribe en el log
     modo: ${CORREO_MODO:smtp}

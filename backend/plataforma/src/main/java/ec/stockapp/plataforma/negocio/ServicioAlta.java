@@ -155,8 +155,12 @@ public class ServicioAlta {
         if ("PENDIENTE".equals(alta.get("paso_inventario"))) {
             if (inventario.disponible()) {
                 try {
-                    inventario.crearPrimerLocal((UUID) alta.get("alta_id"), negocioId, ((Number) alta.get("tipo_negocio_id")).longValue(),
-                            (String) alta.get("nombre_primer_local"));
+                    long tipoId = ((Number) alta.get("tipo_negocio_id")).longValue();
+                    boolean controlaLotes = Boolean.TRUE.equals(jdbc.sql("SELECT controla_lotes FROM tipo_negocio WHERE id = :t")
+                            .param("t", tipoId).query(Boolean.class).single());
+                    var categorias = jdbc.sql("SELECT nombre FROM tipo_negocio_categoria WHERE tipo_negocio_id = :t ORDER BY nombre")
+                            .param("t", tipoId).query(String.class).list();
+                    inventario.crearPrimerLocal((UUID) alta.get("alta_id"), negocioId, (String) alta.get("nombre_primer_local"), controlaLotes, categorias);
                     marcarPaso(negocioId, "paso_inventario", "HECHO");
                 } catch (RuntimeException e) {
                     return pendiente(negocioId, e instanceof ErrorNegocio en ? en : new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE), claveTemporal);

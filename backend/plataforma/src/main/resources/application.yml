@@ -44,3 +44,14 @@ stockapp:
     identidad-url: ${IDENTIDAD_URL:http://localhost:8081}
     # PEM de la clave privada con la que plataforma firma sus llamadas internas (del gestor de secretos)
     clave-privada: ${PLATAFORMA_CLAVE_PRIVADA:}
+    # Si se deja vacío, el paso del primer local se omite
+    inventario-url: ${INVENTARIO_URL:}
+  eventos:
+    # Puente HTTP hasta que RabbitMQ esté cableado; con la clave vacía la bandeja solo acumula los eventos.
+    puente:
+      origen: plataforma
+      clave-privada: ${PLATAFORMA_CLAVE_PRIVADA:}
+      destinos:
+        - { tipos: [NegocioEstadoCambiado], url: "${IDENTIDAD_URL:http://localhost:8081}/internal/referencias/negocio", audiencia: identidad, operacion: referencias }
+        - { tipos: [TarifaIvaCambiada, TarifaIvaReemplazada], url: "${INVENTARIO_URL:http://localhost:8083}/internal/eventos", audiencia: inventario, operacion: eventos }
+        - { tipos: [AccionAdminRegistrada], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }

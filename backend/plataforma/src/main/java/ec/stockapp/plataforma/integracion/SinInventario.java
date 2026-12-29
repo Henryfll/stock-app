@@ -1,8 +1,9 @@
 package ec.stockapp.plataforma.integracion;
 
+import java.util.List;
 import java.util.UUID;
 
-/** Hasta que {@code inventario-ventas} ofrezca el alta de locales (hito 5): el paso queda OMITIDO, no HECHO. */
+/** Hasta que {@code inventario-ventas} ofrezca el alta de locales : el paso queda OMITIDO, no HECHO. */
 public class SinInventario implements ClienteInventario {
 
     @Override
@@ -11,7 +12,7 @@ public class SinInventario implements ClienteInventario {
     }
 
     @Override
-    public void crearPrimerLocal(UUID altaId, long negocioId, long tipoNegocioId, String nombreLocal) {
+    public void crearPrimerLocal(UUID altaId, long negocioId, String nombreLocal, boolean controlaLotes, List<String> categorias) {
         throw new UnsupportedOperationException("inventario-ventas todavía no está disponible");
     }
 }
