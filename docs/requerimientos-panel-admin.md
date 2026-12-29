@@ -77,7 +77,7 @@ La columna «RF/BE» indica de dónde sale cada uno. «Permiso» no se muestra p
 | AD-04 | Restablecer el acceso del otro administrador (contraseña y segundo factor) tras verificar su identidad | RF-59, BE-25 | El otro administrador debe inscribir su segundo factor de nuevo en su siguiente ingreso; queda registrado |
 | AD-05 | Cambiar la propia contraseña y ver y cerrar las propias sesiones | RF-50, 52 | |
 | AD-06 | Pedir de nuevo el segundo factor antes de las acciones más sensibles (baja, cambio de dueño, corrección de RUC, restablecimiento de contraseñas, cambios de tarifas) | RF-59 | Reautenticación reciente; ver sección 15 |
-| AD-07 | Cerrar la sesión por inactividad y al cerrar el navegador, con un aviso antes de hacerlo | RF-52 | Tiempo por definir; más corto que el de los negocios |
+| AD-07 | Cerrar la sesión por inactividad y al cerrar el navegador, con un aviso antes de hacerlo | RF-52 | La sesión caduca a los 30 minutos de inactividad y dura 12 horas como máximo; el aviso aparece unos minutos antes; el tiempo es mucho más corto que el de los negocios (30 días) |
 | AD-08 | Bloquear la cuenta tras varios intentos fallidos y avisar al otro administrador | RF-51 | Mismo criterio que los negocios: 5 intentos y 15 minutos |
 
 ### 5.2 Inicio
@@ -256,7 +256,6 @@ Estas decisiones ya están tomadas y no se vuelven a discutir aquí. Las dos pri
 
 ## 15. Decisiones técnicas pendientes
 
-- [ ] ¿Tiempo de inactividad de la sesión del administrador? Se propone un valor corto (por ejemplo, 30 minutos de inactividad y un máximo de 12 horas por sesión), distinto del de los negocios.
 - [ ] ¿Cómo se entrega la contraseña temporal por un medio distinto al de la solicitud (llamada, mensajería)? Es un procedimiento operativo que debe documentarse con el equipo de soporte, junto con el procedimiento de verificación de identidad (RF-60).
 - [ ] ¿El número mínimo de administradores es dos y quién custodia sus accesos? Se debe definir antes del lanzamiento.
 - [ ] ¿Dominio del panel, nombre visible e identidad visual?

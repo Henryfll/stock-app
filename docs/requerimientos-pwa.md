@@ -78,7 +78,7 @@ Cada carpeta de `funciones` se carga de forma diferida por ruta. Una función no
 
 ### 3.3 Sesión y seguridad del cliente
 
-- **Cookie HttpOnly, Secure y SameSite** emitida por el gateway; el JavaScript nunca ve el token. Es la opción recomendada en el documento del backend y la que adopta esta PWA. Si se decide otra, cambia el interceptor, no el resto.
+- **Cookie HttpOnly, Secure y SameSite** emitida por el gateway; el JavaScript nunca ve el token. Es una decisión tomada, compartida con el documento del backend.
 - El interceptor envía las credenciales (`withCredentials`) y el encabezado personalizado anti-CSRF que exige el gateway.
 - La app y el API comparten el mismo sitio (por ejemplo `app.…` y `api.…` bajo un mismo dominio registrable) para que la cookie sea de mismo sitio.
 - Una respuesta de sesión vencida o revocada (401) lleva a la pantalla de ingreso conservando el borrador de lo que se estaba haciendo (sección 6.5).
@@ -341,7 +341,6 @@ Técnicas: rutas y escáner con carga diferida, `OnPush` y señales, desplazamie
 
 ## 15. Decisiones técnicas pendientes
 
-- [ ] ¿Cookie de sesión (adoptada aquí) o encabezado `Authorization`? Confirmar con el gateway.
 - [ ] ¿Versión de Angular y ejecutor de pruebas (Vitest o Jest)? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Nombre de la app, dominio, identidad visual e íconos?
 - [ ] ¿Qué navegadores y versiones se soportan en el MVP (por ejemplo, las dos últimas versiones de Chrome en Android) y cuándo se atiende Safari en iPhone?

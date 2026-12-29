@@ -410,8 +410,8 @@ Una transferencia es un documento con dos movimientos vinculados, la salida del 
 ### 7.1 Autenticación y sesiones
 
 - Contraseñas con **Argon2id** (parámetros de la guía OWASP vigente); nunca se guardan ni se registran en claro.
-- Sesión **opaca**: un token aleatorio de 256 bits cuyo hash SHA-256 se guarda en la tabla `sesion` de `identidad-acceso`, con cuenta, tipo (negocio o administrador), dispositivo, IP, creación, último uso y revocación. Esto permite el cierre remoto «al instante» (RF-09, RF-10) y la caducidad de 30 días sin uso (RF-52). El último uso se actualiza como máximo una vez por hora para no escribir en cada petición.
-- El token viaja en una **cookie HttpOnly, Secure y SameSite**, con protección contra CSRF mediante un encabezado personalizado obligatorio y CORS restringido a los dominios propios, aplicados por el gateway. Si el cliente exige otra cosa (por ejemplo, un encabezado `Authorization`), se decide con la PWA.
+- Sesión **opaca**: un token aleatorio de 256 bits cuyo hash SHA-256 se guarda en la tabla `sesion` de `identidad-acceso`, con cuenta, tipo (negocio o administrador), dispositivo, IP, creación, último uso y revocación. Esto permite el cierre remoto «al instante» (RF-09, RF-10) y la caducidad de 30 días sin uso (RF-52). El último uso se actualiza como máximo una vez por hora para no escribir en cada petición. **La introspección no se guarda en caché en el MVP** (decisión tomada), de modo que cerrar una sesión, desactivar a un empleado o cambiar un rol rige desde la siguiente petición. **La sesión del administrador** caduca a los 30 minutos de inactividad y dura 12 horas como máximo, tras lo cual debe volver a ingresar con contraseña y segundo factor; la de los negocios caduca a los 30 días sin uso (RF-52).
+- El token viaja en una **cookie HttpOnly, Secure y SameSite**, con protección contra CSRF mediante un encabezado personalizado obligatorio y CORS restringido a los dominios propios, aplicados por el gateway. Es una decisión tomada: no se usa un encabezado `Authorization` con el token en el navegador.
 - El administrador usa un dominio, una cookie, un perfil de gateway y un tipo de cuenta independientes; su inicio exige contraseña más un código TOTP (RF-59). El secreto TOTP y los códigos de recuperación se guardan cifrados.
 - Limitación de tasa (Bucket4j o equivalente) en el gateway para inicio de sesión, recuperación y cambio de contraseña, además del bloqueo por cuenta de RF-51.
 
@@ -617,8 +617,6 @@ El hito 1 se debe cerrar antes de escribir cualquier servicio de negocio, porque
 
 ## 16. Decisiones técnicas pendientes
 
-- [ ] ¿Sesión por cookie o por encabezado `Authorization`? Se decide al definir el documento de la PWA; la recomendación es la cookie HttpOnly.
 - [ ] **Costo promedio con entradas sin costo.** El modelo de `cantidad_costeada` (sección 6.3) debe validarse con casos reales (entrada sin costo, venta, ajuste de costo posterior) antes de implementarlo; conviene definir con un contador el valor de la utilidad en esos casos.
-- [ ] ¿Se cachea la introspección de sesión unos segundos si la latencia lo exige? El MVP no cachea para que la revocación sea inmediata.
 - [ ] ¿Versión exacta de Java y de Spring Boot al iniciar? Se fija al crear el proyecto con las versiones estables vigentes.
 - [ ] ¿Paquete raíz y nombre del artefacto?
