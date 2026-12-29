@@ -271,6 +271,7 @@ flowchart LR
 | 16 | Restauración | Respaldo global de todo el servidor de base de datos, con todos sus esquemas (RNF-07); restaurar un solo negocio se haría extrayendo sus filas a mano cuando ocurra |
 | 17 | Arquitectura del backend | Microservicios gruesos en Java sobre PostgreSQL: un gateway y cuatro servicios (identidad y acceso, plataforma, inventario y ventas, auditoría y notificaciones), con REST interno y eventos por bandeja de salida; el kárdex, las ventas, los locales y los clientes comparten servicio para que cada venta sea una sola transacción; el detalle está en [requerimientos-backend.md](requerimientos-backend.md) |
 | 18 | Cliente de negocios | PWA en Angular y TypeScript, mobile first, 100 % en línea, sin datos del negocio guardados en el dispositivo y con sesión por cookie HttpOnly; el detalle está en [requerimientos-pwa.md](requerimientos-pwa.md) |
+| 19 | Panel del administrador | Aplicación web de escritorio en Angular, aparte de la PWA, con dominio, cookie y sesiones propias, segundo factor obligatorio, sin service worker ni datos guardados en el equipo y con acceso de solo lectura a los datos de un negocio; el detalle está en [requerimientos-panel-admin.md](requerimientos-panel-admin.md) |
 
 ## Requerimientos no funcionales
 
