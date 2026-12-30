@@ -92,4 +92,34 @@ public class Cliente {
     public Respuesta interno(String ruta, String tokenServicio, Object cuerpo) {
         return llamar(HttpMethod.POST, ruta, null, tokenServicio, cuerpo);
     }
+
+    public record Binario(int estado, byte[] bytes, String tipo) {
+    }
+
+    /** Sube un archivo como multipart (campo {@code archivo}). */
+    public Respuesta subir(String ruta, String token, String nombre, byte[] bytes) {
+        var cuerpo = new org.springframework.util.LinkedMultiValueMap<String, Object>();
+        cuerpo.add("archivo", new org.springframework.core.io.ByteArrayResource(bytes) {
+            @Override
+            public String getFilename() {
+                return nombre;
+            }
+        });
+        var peticion = http.post().uri(ruta).contentType(MediaType.MULTIPART_FORM_DATA);
+        if (token != null) {
+            peticion = peticion.header("X-Token-Interno", token);
+        }
+        return peticion.body(cuerpo).exchange((q, r) -> {
+            byte[] respuesta = r.getBody().readAllBytes();
+            return new Respuesta(r.getStatusCode().value(), respuesta.length == 0 ? null : JSON.readTree(respuesta));
+        });
+    }
+
+    public Binario descargar(String ruta, String token) {
+        var peticion = http.get().uri(ruta);
+        if (token != null) {
+            peticion = peticion.header("X-Token-Interno", token);
+        }
+        return peticion.exchange((q, r) -> new Binario(r.getStatusCode().value(), r.getBody().readAllBytes(), String.valueOf(r.getHeaders().getContentType())));
+    }
 }

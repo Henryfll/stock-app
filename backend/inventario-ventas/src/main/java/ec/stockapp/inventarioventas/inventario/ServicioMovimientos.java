@@ -74,7 +74,7 @@ public class ServicioMovimientos {
 
     // ================= Entradas (BE-60) =================
 
-    private record LineaResuelta(Prod producto, Pres presentacion, BigDecimal ingresada, BigDecimal base, BigDecimal costo, String lote,
+    public record LineaResuelta(Prod producto, Pres presentacion, BigDecimal ingresada, BigDecimal base, BigDecimal costo, String lote,
             java.time.LocalDate caducidad, Long loteId) {
     }
 
@@ -111,37 +111,46 @@ public class ServicioMovimientos {
                 return original(n, op, "ENTRADA");
             }
             for (LineaResuelta l : lineas) {
-                long lineaId = motor.linea(n, doc.get(), l.producto().id(), l.presentacion() == null ? null : l.presentacion().id(), l.ingresada(), l.base(), l.costo());
-                long loteId = l.producto().controlaLotes()
-                        ? motor.lote(n, l.producto().id(), l.lote() != null ? l.lote() : motor.loteAutomatico(), l.caducidad())
-                        : motor.loteImplicito(n, l.producto().id());
-                Costo c = motor.bloquearCosto(n, l.producto().id());
-                BigDecimal valor = l.costo() == null ? null : l.ingresada().multiply(l.costo()).setScale(2, RoundingMode.HALF_UP);
-                BigDecimal nuevoTotal = c.total().add(l.base());
-                Costo nuevo;
-                BigDecimal valorMov;
-                if (valor != null) {
-                    valorMov = valor;
-                    if (c.promedio() == null) {
-                        // El costo de la entrada pasa a ser el promedio y valora todo el stock.
-                        BigDecimal prom = valor.divide(l.base(), 2, RoundingMode.HALF_UP);
-                        nuevo = new Costo(nuevoTotal, prom, nuevoTotal.multiply(prom).setScale(2, RoundingMode.HALF_UP));
-                    } else {
-                        BigDecimal acumulado = c.valor().add(valor);
-                        nuevo = new Costo(nuevoTotal, acumulado.divide(nuevoTotal, 2, RoundingMode.HALF_UP), acumulado);
-                    }
-                } else {
-                    // Sin costo: el promedio no cambia y las unidades quedan valoradas al promedio vigente, a la espera de completarse.
-                    valorMov = c.valorDe(l.base());
-                    nuevo = new Costo(nuevoTotal, c.promedio(), valorMov == null ? c.valor() : c.valor().add(valorMov));
-                }
-                motor.sumarSaldo(n, e.localId(), l.producto().id(), loteId, l.base());
-                motor.movimiento(n, doc.get(), lineaId, l.producto().id(), e.localId(), loteId, "ENTRADA", l.base(), valorMov, valor == null, null, usuario, null);
-                motor.guardarCosto(n, l.producto().id(), nuevo);
+                aplicarEntrada(n, doc.get(), e.localId(), l, usuario, null);
             }
             emisor.accion(n, usuario, "ENTRADA_REGISTRADA", Map.of("documentoId", doc.get(), "localId", e.localId(), "lineas", lineas.size()));
             return consultas.documento(n, doc.get());
         });
+    }
+
+    /**
+     * Aplica una línea de entrada dentro de la transacción de quien llama: lote, saldo, costo promedio y movimiento. Lo usan las
+     * entradas y la carga inicial por Excel, para que el costo se calcule siempre igual.
+     */
+    public long aplicarEntrada(long n, long doc, long localId, LineaResuelta l, long usuario, String motivo) {
+        long lineaId = motor.linea(n, doc, l.producto().id(), l.presentacion() == null ? null : l.presentacion().id(), l.ingresada(), l.base(), l.costo());
+        long loteId = l.producto().controlaLotes()
+                ? motor.lote(n, l.producto().id(), l.lote() != null ? l.lote() : motor.loteAutomatico(), l.caducidad())
+                : motor.loteImplicito(n, l.producto().id());
+        Costo c = motor.bloquearCosto(n, l.producto().id());
+        BigDecimal valor = l.costo() == null ? null : l.ingresada().multiply(l.costo()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal nuevoTotal = c.total().add(l.base());
+        Costo nuevo;
+        BigDecimal valorMov;
+        if (valor != null) {
+            valorMov = valor;
+            if (c.promedio() == null) {
+                // El costo de la entrada pasa a ser el promedio y valora todo el stock.
+                BigDecimal prom = valor.divide(l.base(), 2, RoundingMode.HALF_UP);
+                nuevo = new Costo(nuevoTotal, prom, nuevoTotal.multiply(prom).setScale(2, RoundingMode.HALF_UP));
+            } else {
+                BigDecimal acumulado = c.valor().add(valor);
+                nuevo = new Costo(nuevoTotal, acumulado.divide(nuevoTotal, 2, RoundingMode.HALF_UP), acumulado);
+            }
+        } else {
+            // Sin costo: el promedio no cambia y las unidades quedan valoradas al promedio vigente, a la espera de completarse.
+            valorMov = c.valorDe(l.base());
+            nuevo = new Costo(nuevoTotal, c.promedio(), valorMov == null ? c.valor() : c.valor().add(valorMov));
+        }
+        motor.sumarSaldo(n, localId, l.producto().id(), loteId, l.base());
+        motor.movimiento(n, doc, lineaId, l.producto().id(), localId, loteId, "ENTRADA", l.base(), valorMov, valor == null, null, usuario, motivo);
+        motor.guardarCosto(n, l.producto().id(), nuevo);
+        return loteId;
     }
 
     // ================= Bajas (BE-62) =================

@@ -24,7 +24,7 @@ abstract class BaseCatalogoIT extends BaseInventarioIT {
     void estadoInicial() {
         http = new Cliente(puerto, PAR, PAR_PLATAFORMA);
         jdbc.sql("SET session_replication_role = replica").update();
-        jdbc.sql("TRUNCATE devolucion_linea, devolucion, venta_anulacion, venta_linea, venta, contador_negocio, cliente, forma_pago_ref, conteo_linea, conteo, costo_completado, movimiento_kardex, documento_linea, documento, saldo, lote, producto_costo, stock_minimo, revision_saldos, codigo_barras, presentacion, producto, categoria, unidad, local, negocio_config, secuencia_codigo, tarifa_iva_ref, evento_salida, evento_procesado RESTART IDENTITY CASCADE").update();
+        jdbc.sql("TRUNCATE stock_inicial, carga_excel, devolucion_linea, devolucion, venta_anulacion, venta_linea, venta, contador_negocio, cliente, forma_pago_ref, conteo_linea, conteo, costo_completado, movimiento_kardex, documento_linea, documento, saldo, lote, producto_costo, stock_minimo, revision_saldos, codigo_barras, presentacion, producto, categoria, unidad, local, negocio_config, secuencia_codigo, tarifa_iva_ref, evento_salida, evento_procesado RESTART IDENTITY CASCADE").update();
         jdbc.sql("SET session_replication_role = origin").update();
         jdbc.sql("""
                 INSERT INTO tarifa_iva_ref (id, nombre, clase, porcentaje, rige_desde, activa, reemplazada_por, version_objeto) VALUES
