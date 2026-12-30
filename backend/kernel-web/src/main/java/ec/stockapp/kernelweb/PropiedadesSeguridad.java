@@ -20,7 +20,7 @@ public record PropiedadesSeguridad(Boolean habilitado, String clavePublica, Stri
     public PropiedadesSeguridad {
         habilitado = habilitado == null || habilitado;
         emisor = emisor == null ? "gateway" : emisor;
-        List<String> base = List.of("/actuator/health", "/actuator/health/**", "/actuator/info", "/internal/**");
+        List<String> base = List.of("/actuator/health", "/actuator/health/**", "/actuator/info", "/actuator/prometheus", "/internal/**");
         if (rutasPublicas != null) {
             base = java.util.stream.Stream.concat(base.stream(), rutasPublicas.stream()).toList();
         }

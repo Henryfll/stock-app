@@ -11,6 +11,7 @@ import java.util.Set;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Carga inicial con Excel: validar sin guardar, confirmar una sola vez y no duplicar nunca. */
 class CargaExcelIT extends BaseCatalogoIT {
@@ -287,5 +288,61 @@ class CargaExcelIT extends BaseCatalogoIT {
         assertThat(jdbc.sql("SELECT sum(cantidad) FROM saldo").query(BigDecimal.class).single()).isEqualByComparingTo("20");
         assertThat(jdbc.sql("SELECT count(*) FROM producto").query(Long.class).single()).isEqualTo(1);
         cuadra();
+    }
+
+    @Test
+    void unaBombaZipSeRechazaSinAgotarLaMemoria() throws Exception {
+        var salida = new ByteArrayOutputStream();
+        try (var zip = new java.util.zip.ZipOutputStream(salida)) {
+            String[][] partes = {
+                {"[Content_Types].xml", "<?xml version=\"1.0\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>"},
+                {"_rels/.rels", "<?xml version=\"1.0\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"},
+                {"xl/workbook.xml", "<?xml version=\"1.0\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Productos\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"},
+                {"xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>"},
+            };
+            for (String[] p : partes) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(p[0]));
+                zip.write(p[1].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+            zip.putNextEntry(new java.util.zip.ZipEntry("xl/worksheets/sheet1.xml"));
+            zip.write("<?xml version=\"1.0\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>".getBytes());
+            byte[] bloque = new byte[1024 * 1024];
+            java.util.Arrays.fill(bloque, (byte) 'a');
+            for (int i = 0; i < 200; i++) {
+                zip.write(bloque);
+            }
+            zip.write("</t></is></c></row></sheetData></worksheet>".getBytes());
+            zip.closeEntry();
+        }
+        assertThat(salida.size()).as("el archivo comprimido es pequeño").isLessThan(5 * 1024 * 1024);
+        assertThat(http.subir("/api/v1/cargas", dueno(), "bomba.xlsx", salida.toByteArray()).estado()).isEqualTo(400);
+    }
+
+    @Test
+    void hayUnTopeDeArchivosPorHora() throws Exception {
+        byte[] bueno = excel(f("Uno", "1", "IVA 15 %", "", "TOPE1", "", "", "", "", ""));
+        for (int i = 0; i < ServicioCargaExcelTope.MAX; i++) {
+            assertThat(validar(bueno).estado()).isEqualTo(201);
+        }
+        assertThat(validar(bueno).estado()).isEqualTo(429);
+        assertThat(http.subir("/api/v1/cargas", dueno(OTRO), "c.xlsx", bueno).estado()).as("otro negocio no se afecta").isEqualTo(201);
+    }
+
+    @Autowired ec.stockapp.inventarioventas.carga.ServicioCargaExcel cargas;
+
+    @Test
+    void laPurgaBorraLasCargasViejasSinConfirmarYConservaLasConfirmadas() throws Exception {
+        long sinConfirmar = validar(excel(f("A", "1", "IVA 15 %", "", "PUR1", "", "", "", "", ""))).cuerpo().get("id").asLong();
+        long confirmada = validar(excel(f("B", "1", "IVA 15 %", "", "PUR2", "", "", "", local(), "1"))).cuerpo().get("id").asLong();
+        http.post("/api/v1/cargas/" + confirmada + "/confirmar", dueno(), null);
+        long reciente = validar(excel(f("C", "1", "IVA 15 %", "", "PUR3", "", "", "", "", ""))).cuerpo().get("id").asLong();
+        jdbc.sql("UPDATE carga_excel SET creado_en = now() - interval '31 days' WHERE id IN (:a, :b)").param("a", sinConfirmar).param("b", confirmada).update();
+        assertThat(cargas.purgar()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT id FROM carga_excel ORDER BY id").query(Long.class).list()).containsExactly(confirmada, reciente);
+    }
+
+    private interface ServicioCargaExcelTope {
+        int MAX = 30;
     }
 }

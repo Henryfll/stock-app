@@ -62,4 +62,12 @@ public class KernelDatosAutoConfiguration {
     ProgramadorDelRelevo programadorDelRelevo(RelevoDeBandeja relevo) {
         return new ProgramadorDelRelevo(relevo);
     }
+
+    /** Métricas de la bandeja, solo si Micrometer está en el servicio. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnClass(name = "io.micrometer.core.instrument.MeterRegistry")
+    @ConditionalOnMissingBean
+    ec.stockapp.kerneldatos.metricas.MetricasDeBandeja metricasDeBandeja(JdbcClient jdbc, org.springframework.beans.factory.ObjectProvider<java.time.Clock> reloj) {
+        return new ec.stockapp.kerneldatos.metricas.MetricasDeBandeja(jdbc, reloj.getIfAvailable(java.time.Clock::systemUTC));
+    }
 }

@@ -1,0 +1,5 @@
+# Perfil «json»: logs estructurados (ECS) con el identificador de correlación del MDC, para CloudWatch u otro recolector.
+logging:
+  structured:
+    format:
+      console: ecs

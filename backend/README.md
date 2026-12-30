@@ -249,6 +249,32 @@ Pendiente de este hito, dicho con claridad:
 - Las fotos no se reducen ni se recodifican, y los archivos huérfanos (si falla algo entre guardar el archivo y la base) no tienen aún un barrido.
 - Siguen pendientes de hitos anteriores: BE-78 (aceptación del aviso por el dueño), evento `MovimientoRegistrado` y RabbitMQ (hoy se usa el puente HTTP).
 
-## Siguiente: hito 9
+## Hito 9: endurecimiento
 
-Endurecimiento: revisión de seguridad, pruebas de carga, ensayo de restauración, inyección de fallas y observabilidad.
+**Observabilidad.** Cada servicio expone `/actuator/prometheus` y `/actuator/metrics` (latencia y errores por ruta, JVM, pool de conexiones) y, desde `kernel-datos`, tres métricas de la bandeja de salida: `stockapp_bandeja_pendientes`, `stockapp_bandeja_antiguedad_seconds` y `stockapp_bandeja_con_error`. La antigüedad creciente es la alerta principal: el bus o un destino están caídos. `/actuator/prometheus` no exige sesión porque solo es alcanzable por la red privada (el gateway no lo enruta); no abras ese puerto fuera de ella. Con el perfil `json` (`SPRING_PROFILES_ACTIVE=json`) los logs salen en JSON (formato ECS) con el `correlationId`.
+
+**Pruebas de carga.** `CargaDeRendimientoIT` no corre en la compilación normal; se activa con:
+
+```bash
+STOCKAPP_TEST_DB_URL=jdbc:postgresql://localhost:5432/stockapp_test mvn -pl inventario-ventas -am verify -Dtest=CargaDeRendimientoIT -Dstockapp.carga=true -DargLine="-Dstockapp.carga=true" -Dstockapp.carga.segundos=60
+```
+
+Prepara 2.000 productos y 50.000 movimientos y lanza 8 hilos con una mezcla de ventas (40 %), búsquedas, stock, kárdex y panel. Medido en este entorno de desarrollo (una sola JVM, PostgreSQL local, sin el salto del gateway), 60 s, 50.914 peticiones, 0 errores y los saldos cuadran con el kárdex al final: ventas p95 18,7 ms; búsqueda p95 18,3 ms; stock p95 11,3 ms; kárdex p95 11,0 ms; panel p95 44,9 ms. El objetivo es 500 ms (RNF-02/03). Esto **no sustituye** la prueba con k6 contra preproducción (gateway, introspección de sesión, dos réplicas y red real), que sigue pendiente.
+
+**Simulacro de restauración.** `ops/simulacro-restauracion.sh <base> [esquema]` respalda con `pg_dump`, restaura en una base descartable, compara las filas de todas las tablas y comprueba que cada saldo sea igual a la suma de sus movimientos. Probado sobre la base de pruebas (OK en 4 s). Cubre el respaldo lógico; la recuperación a un punto en el tiempo (WAL, RNF-07) depende de la base gestionada y se ensaya allí cada trimestre.
+
+**Fallas inyectadas.** `FallasInyectadasIT` hace fallar la base a mitad de una venta, de una entrada y de la confirmación de una carga con Excel: no queda nada a medias, y reintentar con la misma operación funciona (la venta no se duplica). Antes ya había pruebas de bus caído (la bandeja acumula y reenvía), de inventario caído durante el alta de un negocio y de exportación con una parte caída.
+
+**Revisión de seguridad** (manual, sobre el código nuevo y las superficies existentes):
+
+- SQL: todo el SQL dinámico arma solo constantes o listas fijas (orden, filtros, nombres de tabla); los valores van siempre como parámetros.
+- Excel: cabecera `PK` verificada, límites de tamaño y filas, DTD desactivado, límites de POI contra bombas zip (con prueba), tope de 30 archivos por hora y negocio.
+- Fotos: tipo por bytes, 2 MB, clave generada por el servidor, `nosniff`.
+- Exportación: solo dueño, enlace HMAC de 10 minutos, comparación en tiempo constante, tope diario, CSV con protección contra fórmulas.
+- Rutas `/internal/**`: no están en el gateway y exigen token de servicio con la operación exacta (con pruebas por servicio).
+- Los errores inesperados devuelven un mensaje genérico, sin detalles.
+- Purgas (§9.4): exportaciones vencidas y cargas sin confirmar de más de 30 días.
+
+Hallazgos que **no** se cambiaron: los valores por defecto de conexión a la base (`inventario_app`/`inventario_app`, etc.) son de desarrollo; en despliegue se deben pasar por variables y el rol debe tener otra clave. No se probó la recepción real de roles de base (DML sin DDL) con los servicios levantados.
+
+Pendiente fuera de este hito, dicho con claridad: adaptador S3, RabbitMQ, BE-78, evento `MovimientoRegistrado`, prueba con k6 en preproducción, panel de control y alertas en CloudWatch, y los proyectos de la PWA y del panel de administración.

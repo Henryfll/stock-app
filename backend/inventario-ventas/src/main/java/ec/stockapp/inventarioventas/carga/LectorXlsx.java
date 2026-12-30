@@ -36,6 +36,12 @@ public final class LectorXlsx {
     public record Fila(int numero, List<String> celdas) {
     }
 
+    static {
+        // Contra bombas zip: un .xlsx de 5 MB no puede esconder hojas de cientos de megas (POI ya corta por razón de compresión).
+        org.apache.poi.openxml4j.util.ZipSecureFile.setMaxEntrySize(60L * 1024 * 1024);
+        org.apache.poi.openxml4j.util.ZipSecureFile.setMinInflateRatio(0.005);
+    }
+
     private LectorXlsx() {
     }
 

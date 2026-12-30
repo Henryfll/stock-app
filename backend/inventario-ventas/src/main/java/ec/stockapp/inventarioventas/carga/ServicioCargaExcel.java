@@ -51,6 +51,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class ServicioCargaExcel {
 
     public static final String LOTE_INICIAL = "INICIAL";
+    static final int MAX_POR_HORA = 30;
     private static final DateTimeFormatter DIA_MES_ANIO = DateTimeFormatter.ofPattern("d/M/uuuu");
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -417,6 +418,10 @@ public class ServicioCargaExcel {
     @Transactional
     public Carga validar(long n, String archivo, byte[] bytes) {
         exigir(Permiso.CARGA_INICIAL_EXCEL);
+        long recientes = jdbc.sql("SELECT count(*) FROM carga_excel WHERE negocio_id = :n AND creado_en > now() - interval '1 hour'").param("n", n).query(Long.class).single();
+        if (recientes >= MAX_POR_HORA) {
+            throw new ErrorNegocio(CodigoError.DEMASIADAS_PETICIONES, "Ya subiste " + MAX_POR_HORA + " archivos en la última hora. Espera un poco.");
+        }
         List<Fila> filas = LectorXlsx.leer(bytes);
         if (filas.isEmpty()) {
             throw new ErrorNegocio(CodigoError.VALIDACION, "El archivo no tiene filas de datos debajo del encabezado.");
@@ -569,5 +574,12 @@ public class ServicioCargaExcel {
             return new Carga(c.id(), c.archivo(), c.estado(), c.creadaEn(), c.confirmadaEn(), c.filas(), c.filasConError(), c.productosNuevos(), c.productosExistentes(), c.stockPorCargar(),
                     c.yaCargados(), c.categoriasNuevas(), null);
         }).toList();
+    }
+
+    /** §9.4: las cargas validadas que nadie confirmó se depuran a los 30 días. Las confirmadas se quedan: son la huella del stock inicial. */
+    @org.springframework.scheduling.annotation.Scheduled(cron = "${stockapp.cargas.purga-cron:0 30 3 * * *}")
+    @Transactional
+    public int purgar() {
+        return jdbc.sql("DELETE FROM carga_excel WHERE estado <> 'CONFIRMADA' AND creado_en < now() - interval '30 days'").update();
     }
 }
