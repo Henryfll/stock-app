@@ -46,12 +46,17 @@ public class ControladorInterno {
 
     private final ServicioAutenticacion autenticacion;
     private final ServicioSesiones sesiones;
+    public record ExportacionPeticion(@Positive long negocioId) {
+    }
+
     private final ServicioAlta alta;
     private final ServicioReferencias referencias;
     private final ServicioAdministradores administradores;
+    private final ec.stockapp.identidadacceso.exportacion.ServicioExportacion exportacion;
 
     public ControladorInterno(ServicioAutenticacion autenticacion, ServicioSesiones sesiones, ServicioAlta alta,
-            ServicioReferencias referencias, ServicioAdministradores administradores) {
+            ServicioReferencias referencias, ServicioAdministradores administradores, ec.stockapp.identidadacceso.exportacion.ServicioExportacion exportacion) {
+        this.exportacion = exportacion;
         this.autenticacion = autenticacion;
         this.sesiones = sesiones;
         this.alta = alta;
@@ -103,6 +108,13 @@ public class ControladorInterno {
     public void restablecer(@Valid @RequestBody RestablecerPeticion p, HttpServletRequest req) {
         FiltroTokenServicio.exigir(req, "recuperacion");
         autenticacion.restablecerConToken(p.token(), p.claveNueva());
+    }
+
+    /** Parte de identidad de la exportación del negocio (RF-45): un ZIP con un CSV por entidad. */
+    @PostMapping(value = "/exportacion", produces = "application/zip")
+    public byte[] exportar(@RequestBody @Valid ExportacionPeticion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "exportacion");
+        return exportacion.generar(p.negocioId());
     }
 
     @PostMapping("/altas")

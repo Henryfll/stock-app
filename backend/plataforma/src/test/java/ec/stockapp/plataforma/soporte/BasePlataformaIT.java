@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 public abstract class BasePlataformaIT extends BaseDePruebas {
 
     protected static final String ESQUEMA = "plataforma_it";
+    protected static final java.nio.file.Path DIRECTORIO_EXPORTACIONES = crearDirectorio();
     protected static final KeyPair PAR = ClavesToken.generarPar();
 
     private static boolean limpio;
@@ -58,7 +59,17 @@ public abstract class BasePlataformaIT extends BaseDePruebas {
         r.add("spring.flyway.default-schema", () -> ESQUEMA);
         r.add("spring.flyway.locations", () -> "classpath:db/kernel,classpath:db/migration");
         r.add("stockapp.integracion.clave-privada", () -> "no-se-usa-en-pruebas");
+        r.add("stockapp.exportaciones.clave-firma", () -> "clave-de-pruebas-para-firmar-enlaces-0123456789");
+        r.add("stockapp.exportaciones.directorio", () -> DIRECTORIO_EXPORTACIONES.toString());
         r.add("stockapp.seguridad.token-interno.clave-publica", () -> ClavesToken.publicaAPem((ECPublicKey) PAR.getPublic()));
+    }
+
+    private static java.nio.file.Path crearDirectorio() {
+        try {
+            return java.nio.file.Files.createTempDirectory("exportaciones-it");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     protected static ECPrivateKey clavePrivada() {

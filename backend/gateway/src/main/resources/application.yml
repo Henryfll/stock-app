@@ -17,6 +17,10 @@ spring:
               uri: ${IDENTIDAD_URL:http://localhost:8081}
               predicates:
                 - Path=/api/v1/cuenta/**,/api/v1/equipo/**,/api/v1/roles/**,/api/v1/duenos/**,/api/v1/ingresos/**
+            - id: plataforma
+              uri: ${PLATAFORMA_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/exportaciones/**
             - id: inventario
               uri: ${INVENTARIO_URL:http://localhost:8083}
               predicates:

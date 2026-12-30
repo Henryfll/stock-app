@@ -46,6 +46,12 @@ stockapp:
     clave-privada: ${PLATAFORMA_CLAVE_PRIVADA:}
     # Si se deja vacío, el paso del primer local se omite
     inventario-url: ${INVENTARIO_URL:}
+  exportaciones:
+    # Clave con la que se firman los enlaces de descarga (del gestor de secretos); mínimo 32 caracteres
+    clave-firma: ${EXPORTACIONES_CLAVE_FIRMA:}
+    directorio: ${EXPORTACIONES_DIRECTORIO:./datos-exportaciones}
+    vida-enlace: PT10M
+    vida-archivo: P7D
   eventos:
     # Puente HTTP hasta que RabbitMQ esté cableado; con la clave vacía la bandeja solo acumula los eventos.
     puente:
@@ -54,4 +60,4 @@ stockapp:
       destinos:
         - { tipos: [NegocioEstadoCambiado], url: "${IDENTIDAD_URL:http://localhost:8081}/internal/referencias/negocio", audiencia: identidad, operacion: referencias }
         - { tipos: [TarifaIvaCambiada, TarifaIvaReemplazada, FormaPagoCambiada], url: "${INVENTARIO_URL:http://localhost:8083}/internal/eventos", audiencia: inventario, operacion: eventos }
-        - { tipos: [AccionAdminRegistrada], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }
+        - { tipos: [AccionAdminRegistrada, AccionRegistrada], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }

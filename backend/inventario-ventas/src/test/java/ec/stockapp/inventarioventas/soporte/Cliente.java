@@ -98,6 +98,10 @@ public class Cliente {
 
     /** Sube un archivo como multipart (campo {@code archivo}). */
     public Respuesta subir(String ruta, String token, String nombre, byte[] bytes) {
+        return llamarMultipart(HttpMethod.POST, ruta, token, nombre, bytes);
+    }
+
+    public Respuesta llamarMultipart(HttpMethod metodo, String ruta, String token, String nombre, byte[] bytes) {
         var cuerpo = new org.springframework.util.LinkedMultiValueMap<String, Object>();
         cuerpo.add("archivo", new org.springframework.core.io.ByteArrayResource(bytes) {
             @Override
@@ -105,7 +109,7 @@ public class Cliente {
                 return nombre;
             }
         });
-        var peticion = http.post().uri(ruta).contentType(MediaType.MULTIPART_FORM_DATA);
+        var peticion = http.method(metodo).uri(ruta).contentType(MediaType.MULTIPART_FORM_DATA);
         if (token != null) {
             peticion = peticion.header("X-Token-Interno", token);
         }
@@ -121,5 +125,14 @@ public class Cliente {
             peticion = peticion.header("X-Token-Interno", token);
         }
         return peticion.exchange((q, r) -> new Binario(r.getStatusCode().value(), r.getBody().readAllBytes(), String.valueOf(r.getHeaders().getContentType())));
+    }
+
+    /** Llamada de servicio a servicio que devuelve binario (por ejemplo un ZIP). */
+    public Binario internoBinario(String ruta, String tokenServicio, Object cuerpo) {
+        var peticion = http.post().uri(ruta).contentType(MediaType.APPLICATION_JSON);
+        if (tokenServicio != null) {
+            peticion = peticion.header("X-Token-Servicio", tokenServicio);
+        }
+        return peticion.body(cuerpo).exchange((q, r) -> new Binario(r.getStatusCode().value(), r.getBody().readAllBytes(), String.valueOf(r.getHeaders().getContentType())));
     }
 }

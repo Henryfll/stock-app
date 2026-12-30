@@ -195,7 +195,7 @@ Pendiente del catálogo: foto (carga a S3, hito 8), aviso por correo al dueño c
   costo con saldos, deja el resultado en `revision_saldos`, el log y la métrica `stockapp.saldos.diferencias`. Nunca corrige.
 - `Existencias` ya es real: con stock no se desactiva un local ni se elimina un producto.
 
-Pendiente de este hito: evento `MovimientoRegistrado`, carga inicial por Excel (hito 8) y devoluciones/anulaciones (hito 7).
+Pendiente de este hito: evento `MovimientoRegistrado` (las devoluciones y anulaciones llegaron en el hito 7 y la carga con Excel en el 8).
 
 ## Hito 7: ventas, devoluciones, anulaciones y clientes
 
@@ -225,6 +225,30 @@ Pendiente de este hito: evento `MovimientoRegistrado`, carga inicial por Excel (
 Pendiente de este hito: el aviso «el registro no reemplaza la factura» ya sale en cada venta, pero la aceptación del dueño al
 entrar por primera vez (BE-78, en `plataforma`) queda para el siguiente; tampoco se emite aún el evento `MovimientoRegistrado`.
 
-## Siguiente: hito 8
+## Hito 8: carga con Excel, descarga de datos y fotos
 
-Carga inicial por Excel (stock inicial), descarga de la información del negocio y fotos de productos (S3).
+**Carga inicial con Excel** (`/api/v1/cargas`, permiso `CARGA_INICIAL_EXCEL`, en `inventario-ventas`):
+
+- `GET /cargas/plantilla` baja el `.xlsx` con la hoja «Productos» (12 columnas de RF-20) y una hoja «Ayuda» con las tarifas, unidades, locales y categorías del negocio.
+- `POST /cargas` (multipart, campo `archivo`) **valida sin guardar nada** y devuelve el resultado fila por fila (errores, avisos, producto nuevo o existente, stock por cargar o «ya cargado»); queda un registro en `carga_excel`.
+- `POST /cargas/{id}/confirmar` aplica todo o nada en una transacción y es idempotente: confirmar otra vez devuelve el mismo resultado. Una carga con errores no se confirma.
+- La clave del producto es su código principal. Un producto existente no se modifica. El stock inicial entra al kárdex una sola vez por producto, local y lote (`stock_inicial` es de solo inserción): subir el mismo archivo no duplica nada y una cantidad distinta en una fila ya cargada se ignora y se marca «ya cargado».
+- Categorías que no existen se crean y se informan. Tarifa en blanco = la más usada del negocio. Sin permiso de costos, la columna de costo se ignora con un aviso. Producto con lotes y lote en blanco usa el lote `INICIAL` (fijo, para que repetir la carga sea idempotente).
+- El archivo se lee en streaming (POI SAX), se verifica por sus bytes (no por el nombre), máximo 5 MB y 5.000 filas.
+
+**Descarga de datos** (RF-45, solo el dueño, en `plataforma`): `POST /api/v1/exportaciones` crea la solicitud y arma el paquete en segundo plano; `GET /exportaciones/{id}` devuelve el estado y, cuando está lista, un enlace firmado (HMAC, 10 minutos) que se descarga con `GET /exportaciones/{id}/archivo`. Plataforma pide su parte a `inventario-ventas` e `identidad-acceso` (`/internal/exportacion`, token de servicio con la operación `exportacion`), une los dos ZIP con un `LEEME.txt` y guarda el resultado. Máximo 5 solicitudes por día y una en curso por negocio; el archivo vence a los 7 días y un trabajo diario lo purga. Cada solicitud queda en el registro de acciones. Los CSV neutralizan textos que empiezan con `= + - @`.
+
+**Fotos** (`PUT|GET|DELETE /api/v1/productos/{id}/foto`): solo JPEG, PNG o WebP reales (se verifican los bytes), máximo 2 MB.
+
+Configuración nueva: `EXPORTACIONES_CLAVE_FIRMA` (mínimo 32 caracteres, obligatoria en plataforma), `EXPORTACIONES_DIRECTORIO` (plataforma) y `stockapp.fotos.directorio` (inventario). La ruta `/api/v1/exportaciones/**` se añadió al gateway.
+
+Pendiente de este hito, dicho con claridad:
+
+- **Almacén S3**: no hay credenciales ni SDK, así que exportaciones y fotos usan una carpeta local detrás de una interfaz (`AlmacenObjetos` en plataforma; `ServicioFotos` en inventario). Cambiar a S3 con enlaces prefirmados es escribir ese adaptador; hasta entonces no sirve con varias réplicas sin un volumen compartido.
+- La exportación se arma en memoria y por servicio con un ZIP: vale para microempresas, pero un negocio muy grande necesitaría pasar a streaming.
+- Las fotos no se reducen ni se recodifican, y los archivos huérfanos (si falla algo entre guardar el archivo y la base) no tienen aún un barrido.
+- Siguen pendientes de hitos anteriores: BE-78 (aceptación del aviso por el dueño), evento `MovimientoRegistrado` y RabbitMQ (hoy se usa el puente HTTP).
+
+## Siguiente: hito 9
+
+Endurecimiento: revisión de seguridad, pruebas de carga, ensayo de restauración, inyección de fallas y observabilidad.

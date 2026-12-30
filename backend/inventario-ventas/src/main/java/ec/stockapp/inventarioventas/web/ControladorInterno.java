@@ -24,12 +24,24 @@ public class ControladorInterno {
     public record Alta(UUID altaId, long negocioId, String nombreLocal, boolean controlaLotes, List<String> categorias) {
     }
 
+    public record PeticionExportacion(@jakarta.validation.constraints.Positive long negocioId) {
+    }
+
     private final ServicioAltas altas;
     private final ServicioReferencias referencias;
+    private final ec.stockapp.inventarioventas.exportacion.ServicioExportacion exportacion;
 
-    public ControladorInterno(ServicioAltas altas, ServicioReferencias referencias) {
+    public ControladorInterno(ServicioAltas altas, ServicioReferencias referencias, ec.stockapp.inventarioventas.exportacion.ServicioExportacion exportacion) {
         this.altas = altas;
         this.referencias = referencias;
+        this.exportacion = exportacion;
+    }
+
+    /** Parte de inventario de la exportación del negocio (RF-45): un ZIP con un CSV por entidad. */
+    @PostMapping(value = "/exportacion", produces = "application/zip")
+    public byte[] exportar(@RequestBody @jakarta.validation.Valid PeticionExportacion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "exportacion");
+        return exportacion.generar(p.negocioId());
     }
 
     @PostMapping("/altas")

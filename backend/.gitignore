@@ -5,3 +5,7 @@ target/
 .DS_Store
 *.log
 .env
+
+# Archivos locales de exportaciones y fotos (hasta que haya almacén S3)
+datos-exportaciones/
+datos-fotos/

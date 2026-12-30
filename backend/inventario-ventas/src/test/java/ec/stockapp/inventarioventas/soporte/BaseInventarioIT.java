@@ -52,6 +52,13 @@ public abstract class BaseInventarioIT extends BaseDePruebas {
             r.add("spring.flyway.user", () -> System.getenv().getOrDefault("STOCKAPP_TEST_DB_USER", "postgres"));
             r.add("spring.flyway.password", () -> System.getenv().getOrDefault("STOCKAPP_TEST_DB_PASSWORD", ""));
         }
+        r.add("stockapp.fotos.directorio", () -> {
+            try {
+                return java.nio.file.Files.createTempDirectory("fotos-it").toString();
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
         // La base compartida fija la URL; el esquema propio se impone con search_path en cada conexión.
         r.add("spring.datasource.hikari.connection-init-sql", () -> "SET search_path TO " + ESQUEMA);
         r.add("spring.jpa.properties.hibernate.default_schema", () -> ESQUEMA);

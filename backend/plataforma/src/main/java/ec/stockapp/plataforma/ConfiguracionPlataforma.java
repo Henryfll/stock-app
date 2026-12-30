@@ -2,6 +2,10 @@ package ec.stockapp.plataforma;
 
 import ec.stockapp.kernel.seguridad.ClavesToken;
 import ec.stockapp.kernel.seguridad.EmisorTokenServicio;
+import ec.stockapp.plataforma.almacen.AlmacenLocal;
+import ec.stockapp.plataforma.almacen.AlmacenObjetos;
+import ec.stockapp.plataforma.integracion.ClienteExportacion;
+import ec.stockapp.plataforma.integracion.ClienteExportacionHttp;
 import ec.stockapp.plataforma.integracion.ClienteIdentidad;
 import ec.stockapp.plataforma.integracion.ClienteIdentidadHttp;
 import ec.stockapp.plataforma.integracion.ClienteInventario;
@@ -46,5 +50,38 @@ class ConfiguracionPlataforma {
             return new SinInventario();
         }
         return new ClienteInventarioHttp(url, new EmisorTokenServicio("plataforma", ClavesToken.leerPrivada(clavePrivada), reloj, Duration.ofMinutes(2)));
+    }
+
+    /** Descarga de datos: pide su parte a identidad y a inventario con la misma clave de servicio de plataforma. */
+    @Bean
+    @ConditionalOnMissingBean
+    ClienteExportacion clienteExportacion(@Value("${stockapp.integracion.identidad-url}") String identidadUrl,
+            @Value("${stockapp.integracion.inventario-url:}") String inventarioUrl, @Value("${stockapp.integracion.clave-privada:}") String clavePrivada, Clock reloj) {
+        if (!StringUtils.hasText(clavePrivada) || !StringUtils.hasText(inventarioUrl)) {
+            return (servicio, negocioId) -> {
+                throw new ec.stockapp.kernel.errores.ErrorNegocio(ec.stockapp.kernel.errores.CodigoError.SERVICIO_NO_DISPONIBLE);
+            };
+        }
+        return new ClienteExportacionHttp(identidadUrl, inventarioUrl, new EmisorTokenServicio("plataforma", ClavesToken.leerPrivada(clavePrivada), reloj, Duration.ofMinutes(2)));
+    }
+
+    /** Sistema de archivos hasta que haya credenciales de S3 (§9.3): la interfaz es la misma. */
+    @Bean
+    @ConditionalOnMissingBean
+    AlmacenObjetos almacenObjetos(@Value("${stockapp.exportaciones.directorio}") String directorio) {
+        return new AlmacenLocal(java.nio.file.Path.of(directorio));
+    }
+
+    /** Un solo hilo: las exportaciones son pesadas y raras; pedir otra mientras corre una devuelve la misma. */
+    @Bean(name = "ejecutorExportaciones")
+    @ConditionalOnMissingBean(name = "ejecutorExportaciones")
+    java.util.concurrent.Executor ejecutorExportaciones() {
+        var e = new org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor();
+        e.setCorePoolSize(1);
+        e.setMaxPoolSize(1);
+        e.setQueueCapacity(20);
+        e.setThreadNamePrefix("exportacion-");
+        e.initialize();
+        return e;
     }
 }

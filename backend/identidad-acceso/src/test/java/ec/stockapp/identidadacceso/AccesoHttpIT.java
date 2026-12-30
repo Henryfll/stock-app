@@ -103,6 +103,34 @@ class AccesoHttpIT extends BaseIdentidadIT {
     }
 
     @Test
+    void laExportacionEntregaSoloElEquipoDelNegocioPedidoYNuncaClaves() throws Exception {
+        String alta = servicios.emitir("identidad", List.of("alta"));
+        for (var datos : List.of(java.util.Map.of("negocioId", 5, "correo", "ana@tienda.ec", "nombre", "Ana"), java.util.Map.of("negocioId", 6, "correo", "otro@negocio.ec", "nombre", "Otro"))) {
+            var cuerpo = new java.util.HashMap<String, Object>(datos);
+            cuerpo.put("estado", "ACTIVO");
+            http().post().uri("/internal/altas").header("X-Token-Servicio", alta).contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().toBodilessEntity();
+        }
+        String token = servicios.emitir("identidad", List.of("exportacion"));
+        byte[] zip = http().post().uri("/internal/exportacion").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON).body(java.util.Map.of("negocioId", 5))
+                .retrieve().body(byte[].class);
+        java.util.Map<String, String> archivos = new java.util.TreeMap<>();
+        try (var z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            java.util.zip.ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                archivos.put(e.getName(), new String(z.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        assertThat(archivos.keySet()).containsExactly("equipo.csv", "equipo_locales.csv", "roles.csv", "roles_permisos.csv");
+        assertThat(archivos.get("equipo.csv")).contains("ana@tienda.ec").doesNotContain("otro@negocio.ec").doesNotContain("hash").doesNotContain("$argon").doesNotContain("$2");
+        assertThat(String.join("", archivos.values())).doesNotContain("otro@negocio.ec");
+
+        assertThat(estado("POST", "/internal/exportacion", null, null, java.util.Map.of("negocioId", 5))).as("sin token de servicio").isEqualTo(401);
+        assertThat(estado("POST", "/internal/exportacion", "X-Token-Servicio", servicios.emitir("identidad", List.of("alta")), java.util.Map.of("negocioId", 5)))
+                .as("operación no permitida").isEqualTo(403);
+        assertThat(estado("POST", "/internal/exportacion", "X-Token-Servicio", token, java.util.Map.of("negocioId", 0))).as("negocio inválido").isEqualTo(400);
+    }
+
+    @Test
     void elAltaPorHttpDevuelveLaClaveTemporalSoloLaPrimeraVez() {
         String token = servicios.emitir("identidad", List.of("alta"));
         var cuerpo = java.util.Map.of("negocioId", 5, "estado", "ACTIVO", "correo", "ana@tienda.ec", "nombre", "Ana");

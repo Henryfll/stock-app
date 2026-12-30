@@ -37,6 +37,15 @@ public class Emisor {
         publicar(tipoEvento, null, version, objeto);
     }
 
+    /** Acción de un usuario del negocio en el registro de acciones (RF-43): solo identificadores y un resumen. */
+    public void accion(long negocioId, long actorCuentaId, String accion, Map<String, Object> detalle) {
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("actorCuentaId", actorCuentaId);
+        datos.put("accion", accion);
+        datos.put("detalle", detalle);
+        publicar(TiposEvento.ACCION_REGISTRADA, negocioId, 0, datos);
+    }
+
     public void accionAdmin(long adminCuentaId, Long negocioId, String accion, Map<String, Object> detalle) {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("adminCuentaId", adminCuentaId);
