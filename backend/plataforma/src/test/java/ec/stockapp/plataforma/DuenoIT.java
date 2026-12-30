@@ -1,0 +1,152 @@
+package ec.stockapp.plataforma;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ec.stockapp.kernel.seguridad.ContextoUsuario;
+import ec.stockapp.kernel.seguridad.EmisorTokenInterno;
+import ec.stockapp.kernel.seguridad.EstadoNegocio;
+import ec.stockapp.kernel.seguridad.TipoCuenta;
+import ec.stockapp.plataforma.negocio.ServicioNegocios;
+import ec.stockapp.plataforma.soporte.BasePlataformaIT;
+import ec.stockapp.plataforma.soporte.ConfiguracionDePrueba;
+import ec.stockapp.plataforma.soporte.IdentidadFalsa;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Lo que solo el dueño hace con la plataforma: aceptar el aviso de la factura (BE-78) y pedir la baja (BE-34). */
+@Import(ConfiguracionDePrueba.class)
+class DuenoIT extends BasePlataformaIT {
+
+    @Value("${local.server.port}") int puerto;
+    @Autowired JdbcClient jdbc;
+    @Autowired ServicioNegocios negocios;
+    @Autowired IdentidadFalsa identidad;
+
+    final EmisorTokenInterno emisor = new EmisorTokenInterno(clavePrivada(), Clock.systemUTC(), Duration.ofSeconds(45), "gateway");
+    final JsonMapper json = JsonMapper.builder().build();
+
+    @BeforeEach
+    void limpiar() {
+        jdbc.sql("SET session_replication_role = replica").update();
+        jdbc.sql("TRUNCATE tramite_soporte, aceptacion_aviso, solicitud_baja, exportacion, alta_negocio, negocio, registro_admin_local, evento_salida RESTART IDENTITY CASCADE").update();
+        jdbc.sql("SET session_replication_role = origin").update();
+        for (int n = 1; n <= 2; n++) {
+            jdbc.sql("""
+                    INSERT INTO negocio (ruc, razon_social, nombre_comercial, tipo_contribuyente, regimen, tipo_negocio_id, estado, dueno_correo, dueno_nombre, creado_por)
+                    VALUES (:ruc, 'X', 'X', 'PERSONA_NATURAL', 'GENERAL', (SELECT min(id) FROM tipo_negocio), 'ACTIVO', 'a@b.ec', 'A', 1)
+                    """).param("ruc", "17100340650" + (n == 1 ? "01" : "02")).update();
+        }
+        identidad.reiniciar();
+    }
+
+    private String token(long cuenta, long negocio, boolean dueno) {
+        return emisor.emitir(new ContextoUsuario(cuenta, TipoCuenta.NEGOCIO, negocio, 1L, dueno, EstadoNegocio.ACTIVO, Set.of(), Set.of(), 1L));
+    }
+
+    private record R(int estado, JsonNode cuerpo) {
+    }
+
+    private R llamar(HttpMethod m, String ruta, String token, Object cuerpo) {
+        var p = RestClient.builder().baseUrl("http://localhost:" + puerto).build().method(m).uri(ruta).contentType(MediaType.APPLICATION_JSON);
+        if (token != null) {
+            p = p.header("X-Token-Interno", token);
+        }
+        if (cuerpo != null) {
+            p = p.body(cuerpo);
+        }
+        return p.exchange((q, r) -> {
+            byte[] b = r.getBody().readAllBytes();
+            return new R(r.getStatusCode().value(), b.length == 0 ? null : json.readTree(b));
+        });
+    }
+
+    @Test
+    void elDuenoAceptaElAvisoUnaVezYQuedaRegistradoQuienYCuando() {
+        R antes = llamar(HttpMethod.GET, "/api/v1/avisos/factura", token(10, 1, true), null);
+        assertThat(antes.cuerpo().get("aceptado").asBoolean()).isFalse();
+        assertThat(antes.cuerpo().get("texto").asString()).contains("no reemplaza la factura");
+
+        R primera = llamar(HttpMethod.POST, "/api/v1/avisos/factura/aceptar", token(10, 1, true), null);
+        assertThat(primera.cuerpo().get("aceptado").asBoolean()).isTrue();
+        String cuando = primera.cuerpo().get("aceptadoEn").asString();
+        R segunda = llamar(HttpMethod.POST, "/api/v1/avisos/factura/aceptar", token(10, 1, true), null);
+        assertThat(segunda.cuerpo().get("aceptadoEn").asString()).as("la fecha original no cambia").isEqualTo(cuando);
+        assertThat(jdbc.sql("SELECT count(*) FROM aceptacion_aviso").query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM evento_salida WHERE tipo = 'AccionRegistrada'").query(Long.class).single()).as("solo la primera vez se registra").isEqualTo(1);
+
+        assertThat(llamar(HttpMethod.GET, "/api/v1/avisos/factura", token(11, 1, true), null).cuerpo().get("aceptado").asBoolean()).as("otro dueño del mismo negocio acepta por su cuenta").isFalse();
+        assertThat(llamar(HttpMethod.GET, "/api/v1/avisos/factura", token(10, 2, true), null).cuerpo().get("aceptado").asBoolean()).as("otro negocio").isFalse();
+    }
+
+    @Test
+    void soloElDuenoLoUsa() {
+        assertThat(llamar(HttpMethod.POST, "/api/v1/avisos/factura/aceptar", token(20, 1, false), null).estado()).isEqualTo(403);
+        assertThat(llamar(HttpMethod.POST, "/api/v1/baja/solicitud", token(20, 1, false), Map.of("motivo", "x")).estado()).isEqualTo(403);
+        assertThat(llamar(HttpMethod.POST, "/api/v1/avisos/factura/aceptar", null, null).estado()).isEqualTo(401);
+    }
+
+    @Test
+    void laSolicitudDeBajaEsUnaPorNegocioSeCancelaYSeAtiendeConLaBajaDelAdministrador() {
+        assertThat(llamar(HttpMethod.POST, "/api/v1/baja/solicitud", token(10, 1, true), Map.of("motivo", " ")).estado()).isEqualTo(400);
+        R a = llamar(HttpMethod.POST, "/api/v1/baja/solicitud", token(10, 1, true), Map.of("motivo", "Cerramos el negocio"));
+        assertThat(a.estado()).isEqualTo(200);
+        assertThat(a.cuerpo().get("estado").asString()).isEqualTo("PENDIENTE");
+        assertThat(a.cuerpo().get("aviso").asString()).contains("descarga tus datos");
+        R b = llamar(HttpMethod.POST, "/api/v1/baja/solicitud", token(11, 1, true), Map.of("motivo", "Otra vez"));
+        assertThat(b.cuerpo().get("id").asLong()).as("pedirla de nuevo devuelve la misma").isEqualTo(a.cuerpo().get("id").asLong());
+        assertThat(llamar(HttpMethod.GET, "/api/v1/baja/solicitud", token(10, 2, true), null).estado()).as("otro negocio no la ve").isEqualTo(404);
+
+        assertThat(llamar(HttpMethod.DELETE, "/api/v1/baja/solicitud", token(10, 1, true), null).cuerpo().get("estado").asString()).isEqualTo("CANCELADA");
+        assertThat(llamar(HttpMethod.DELETE, "/api/v1/baja/solicitud", token(10, 1, true), null).estado()).isEqualTo(404);
+
+        llamar(HttpMethod.POST, "/api/v1/baja/solicitud", token(10, 1, true), Map.of("motivo", "Ahora sí"));
+        negocios.cambiarEstado(1, 1, ServicioNegocios.Accion.DAR_DE_BAJA, "Pedido del dueño", "1710034065001");
+        assertThat(jdbc.sql("SELECT estado FROM solicitud_baja WHERE estado <> 'CANCELADA'").query(String.class).single()).isEqualTo("ATENDIDA");
+        assertThat(llamar(HttpMethod.POST, "/api/v1/baja/solicitud", token(10, 1, true), Map.of("motivo", "Otra")).estado()).as("ya está de baja").isEqualTo(409);
+    }
+
+    @Autowired ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones;
+
+    private static ec.stockapp.plataforma.negocio.ServicioCorrecciones.Correccion cambio(String ruc, String razon, String tipo) {
+        return new ec.stockapp.plataforma.negocio.ServicioCorrecciones.Correccion(ruc, razon, tipo, "Cédula del titular y RUC en el SRI", "El RUC se digitó mal en el alta");
+    }
+
+    @Test
+    void laCorreccionDelRucValidaGuardaElValorAnteriorYQueSeVerifico() {
+        var r = correcciones.corregir(1, 1, cambio("1790016919001", "Sociedad Nueva S.A.", null));
+        assertThat(r.ruc()).isEqualTo("1790016919001");
+        assertThat(r.razonSocial()).isEqualTo("Sociedad Nueva S.A.");
+        assertThat(r.tipoContribuyente()).as("el tipo sale del RUC").isEqualTo("SOCIEDAD");
+        assertThat(r.versionObjeto()).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT verificado FROM tramite_soporte").query(String.class).single()).contains("Cédula");
+        assertThat(jdbc.sql("SELECT resultado->'anterior'->>'ruc' FROM tramite_soporte").query(String.class).single()).isEqualTo("1710034065001");
+        assertThat(jdbc.sql("SELECT anterior->>'ruc' FROM registro_admin_local WHERE accion = 'NEGOCIO_DATOS_CORREGIDOS'").query(String.class).single()).isEqualTo("1710034065001");
+    }
+
+    @Test
+    void laCorreccionRechazaRucInvalidoRepetidoTipoIncoherenteOFaltaDeVerificacion() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> correcciones.corregir(1, 1, cambio("1710034066001", null, null))).hasMessageContaining("RUC");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> correcciones.corregir(1, 1, cambio("1790016919001", null, "PERSONA_NATURAL"))).hasMessageContaining("no corresponde");
+        jdbc.sql("UPDATE negocio SET ruc = '1790016919001' WHERE id = 2").update();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> correcciones.corregir(1, 1, cambio("1790016919001", null, null)))
+                .isInstanceOfSatisfying(ec.stockapp.kernel.errores.ErrorNegocio.class, e -> assertThat(e.codigo()).isEqualTo(ec.stockapp.kernel.errores.CodigoError.RUC_YA_EXISTE));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> correcciones.corregir(1, 1,
+                new ec.stockapp.plataforma.negocio.ServicioCorrecciones.Correccion(null, "Otra razón", null, "  ", "motivo"))).hasMessageContaining("verificaste");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> correcciones.corregir(1, 1, cambio(null, null, null))).hasMessageContaining("nada que corregir");
+        assertThat(jdbc.sql("SELECT count(*) FROM tramite_soporte").query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT ruc FROM negocio WHERE id = 1").query(String.class).single()).isEqualTo("1710034065001");
+    }
+}

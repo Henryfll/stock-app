@@ -278,3 +278,12 @@ Prepara 2.000 productos y 50.000 movimientos y lanza 8 hilos con una mezcla de v
 Hallazgos que **no** se cambiaron: los valores por defecto de conexión a la base (`inventario_app`/`inventario_app`, etc.) son de desarrollo; en despliegue se deben pasar por variables y el rol debe tener otra clave. No se probó la recepción real de roles de base (DML sin DDL) con los servicios levantados.
 
 Pendiente fuera de este hito, dicho con claridad: adaptador S3, RabbitMQ, BE-78, evento `MovimientoRegistrado`, prueba con k6 en preproducción, panel de control y alertas en CloudWatch, y los proyectos de la PWA y del panel de administración.
+
+## Cierre de pendientes del backend
+
+- **Eventos de la fase 2** (`inventario-ventas`): `MovimientoRegistrado` (uno por movimiento del kárdex), `VentaRegistrada` (con líneas) y `VentaAnulada`, dentro de la misma transacción que la operación (bandeja de salida). Nadie los consume aún y no tienen destino en el puente, así que solo se acumulan marcados como publicados cuando el relevo los procesa.
+- **BE-78** (`plataforma`): `GET /api/v1/avisos/factura` y `POST /api/v1/avisos/factura/aceptar` (solo dueño). La aceptación es idempotente, por cuenta y versión del aviso, de solo inserción, y la primera vez queda en el registro de acciones. El aviso no bloquea la venta; la PWA decide cuándo mostrarlo.
+- **Solicitud de baja** (BE-34, `plataforma`): `POST|GET|DELETE /api/v1/baja/solicitud` (solo dueño; una pendiente por negocio, avisa que conviene descargar los datos antes). Cuando el administrador da de baja el negocio, la solicitud pasa a «atendida».
+- **Corrección de datos** (RF-58, BE-22 parcial): `POST /admin/api/v1/negocios/{id}/correccion` (administrador con reautenticación). Corrige RUC, razón social o tipo de contribuyente con las mismas validaciones y unicidad del alta; guarda en `tramite_soporte` (de solo inserción) qué verificó el administrador y el valor anterior, y lo registra en el registro del administrador.
+
+Sigue pendiente, sin ocultarlo: reemplazo de dueño (RF-57, requiere cambios coordinados en identidad), aviso por correo a los dueños tras corregir el RUC, trámites de recuperación de acceso como flujo con verificación, vista previa al desactivar una tarifa de IVA, lista y cierre de las propias sesiones del administrador, correo al dueño al reemplazar una tarifa, crear categoría al asignarla a un producto, adaptador S3, RabbitMQ, prueba con k6 en preproducción y los proyectos de PWA y panel.

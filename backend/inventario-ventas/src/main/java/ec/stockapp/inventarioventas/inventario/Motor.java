@@ -52,8 +52,10 @@ public class Motor {
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final Clock reloj;
+    private final ec.stockapp.inventarioventas.eventos.Emisor emisor;
 
-    public Motor(JdbcClient jdbc, TransactionTemplate tx, Clock reloj) {
+    public Motor(JdbcClient jdbc, TransactionTemplate tx, Clock reloj, ec.stockapp.inventarioventas.eventos.Emisor emisor) {
+        this.emisor = emisor;
         this.jdbc = jdbc;
         this.tx = tx;
         this.reloj = reloj;
@@ -190,13 +192,26 @@ public class Motor {
     /** {@code revierteId}: el movimiento original que este deshace en parte o del todo (anulaciones y devoluciones). */
     public long movimiento(long n, long documentoId, Long lineaId, long productoId, long localId, long loteId, String tipo, BigDecimal cantidad,
             BigDecimal valor, boolean costoPendiente, Long parejaId, Long revierteId, long usuario, String motivo) {
-        return jdbc.sql("""
+        long id = jdbc.sql("""
                 INSERT INTO movimiento_kardex (negocio_id, documento_id, linea_id, producto_id, local_id, lote_id, tipo, cantidad, valor,
                                                costo_pendiente, pareja_id, revierte_id, usuario_id, motivo)
                 VALUES (:n, :d, :li, :p, :l, :lote, :tipo, :q, :v, :pend, :pareja, :revierte, :u, :motivo) RETURNING id
                 """).param("n", n).param("d", documentoId).param("li", lineaId).param("p", productoId).param("l", localId).param("lote", loteId)
                 .param("tipo", tipo).param("q", cantidad).param("v", valor).param("pend", costoPendiente).param("pareja", parejaId).param("revierte", revierteId).param("u", usuario)
                 .param("motivo", motivo).query(Long.class).single();
+        java.util.Map<String, Object> datos = new java.util.LinkedHashMap<>();
+        datos.put("movimientoId", id);
+        datos.put("documentoId", documentoId);
+        datos.put("productoId", productoId);
+        datos.put("localId", localId);
+        datos.put("loteId", loteId);
+        datos.put("tipo", tipo);
+        datos.put("cantidad", cantidad);
+        datos.put("valor", valor);
+        datos.put("costoPendiente", costoPendiente);
+        datos.put("revierteId", revierteId);
+        emisor.negocio(ec.stockapp.contratos.eventos.TiposEvento.MOVIMIENTO_REGISTRADO, n, datos);
+        return id;
     }
 
     /** Código de lote automático de una entrada sin lote digitado: uno por producto y día. */

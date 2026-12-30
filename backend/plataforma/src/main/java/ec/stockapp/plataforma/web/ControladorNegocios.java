@@ -34,10 +34,15 @@ public class ControladorNegocios {
     public record BajaPeticion(@NotBlank String motivo, @NotBlank String confirmacionRuc) {
     }
 
+    public record CorreccionPeticion(String ruc, String razonSocial, String tipoContribuyente, @NotBlank String verificado, @NotBlank String motivo) {
+    }
+
     private final ServicioNegocios negocios;
     private final ServicioAlta alta;
+    private final ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones;
 
-    public ControladorNegocios(ServicioNegocios negocios, ServicioAlta alta) {
+    public ControladorNegocios(ServicioNegocios negocios, ServicioAlta alta, ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones) {
+        this.correcciones = correcciones;
         this.negocios = negocios;
         this.alta = alta;
     }
@@ -94,5 +99,12 @@ public class ControladorNegocios {
     @RequiereReautenticacion
     public ServicioNegocios.Negocio baja(@PathVariable long id, @Valid @RequestBody BajaPeticion p) {
         return negocios.cambiarEstado(admin(), id, ServicioNegocios.Accion.DAR_DE_BAJA, p.motivo(), p.confirmacionRuc());
+    }
+
+    /** RF-58: corrige RUC, razón social o tipo de contribuyente tras verificar documentos; queda el valor anterior y qué se verificó. */
+    @PostMapping("/negocios/{id}/correccion")
+    @RequiereReautenticacion
+    public ServicioNegocios.Negocio corregir(@PathVariable long id, @Valid @RequestBody CorreccionPeticion p) {
+        return correcciones.corregir(admin(), id, new ec.stockapp.plataforma.negocio.ServicioCorrecciones.Correccion(p.ruc(), p.razonSocial(), p.tipoContribuyente(), p.verificado(), p.motivo()));
     }
 }

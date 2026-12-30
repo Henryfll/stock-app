@@ -135,6 +135,20 @@ public class ServicioVentas {
                         .param("desc", c.descuento()).param("base", c.base()).param("tarifa", l.tarifaId()).param("pct", l.porcentaje()).param("iva", c.iva()).param("total", c.total())
                         .param("costo", r.costo()).update();
             }
+            java.util.Map<String, Object> datos = new java.util.LinkedHashMap<>();
+            datos.put("ventaId", ventaId);
+            datos.put("numero", numero);
+            datos.put("localId", local);
+            datos.put("clienteId", v.clienteId());
+            datos.put("formaPagoId", v.formaPagoId());
+            datos.put("vendedorId", usuario);
+            datos.put("subtotal", subtotal);
+            datos.put("descuento", descuento);
+            datos.put("iva", iva);
+            datos.put("total", subtotal.add(iva));
+            datos.put("lineas", resueltas.stream().map(r -> Map.of("productoId", r.p().producto().id(), "cantidadBase", r.p().base(), "precioSinIva", r.p().precio(),
+                    "tarifaPorcentaje", r.p().porcentaje(), "total", r.p().calculo().total())).toList());
+            emisor.negocio(ec.stockapp.contratos.eventos.TiposEvento.VENTA_REGISTRADA, n, datos);
             return detalle(n, ventaId);
         });
     }
@@ -407,6 +421,7 @@ public class ServicioVentas {
             jdbc.sql("INSERT INTO venta_anulacion (negocio_id, venta_id, documento_id, motivo, usuario_id) VALUES (:n, :v, :d, :m, :u)").param("n", n).param("v", ventaId)
                     .param("d", doc.get()).param("m", motivo).param("u", usuario).update();
             emisor.accion(n, usuario, "VENTA_ANULADA", Map.of("ventaId", ventaId, "numero", previa.numero(), "total", previa.total(), "motivo", motivo));
+            emisor.negocio(ec.stockapp.contratos.eventos.TiposEvento.VENTA_ANULADA, n, Map.of("ventaId", ventaId, "numero", previa.numero(), "localId", previa.localId(), "total", previa.total()));
             return detalle(n, ventaId);
         });
     }

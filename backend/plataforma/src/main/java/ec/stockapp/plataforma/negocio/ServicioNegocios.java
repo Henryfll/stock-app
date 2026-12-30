@@ -148,6 +148,8 @@ public class ServicioNegocios {
             registro.registrar(adminId, accion.registro, negocioId, motivo.trim(), Map.of("estado", n.estado()), Map.of("estado", accion.destino));
             emisor.estadoNegocio(negocioId, accion.destino, version);
             if (accion == Accion.DAR_DE_BAJA) {
+                jdbc.sql("UPDATE solicitud_baja SET estado = 'ATENDIDA', resuelta_en = :t WHERE negocio_id = :id AND estado = 'PENDIENTE'").param("t", Timestamp.from(reloj.instant()))
+                        .param("id", negocioId).update();
                 emisor.negocioDadoDeBaja(negocioId, version);
             }
         });

@@ -37,6 +37,11 @@ public class Emisor {
         publicar(TiposEvento.ACCION_REGISTRADA, negocioId, 0, datos);
     }
 
+    /** Eventos de negocio para la fase 2 (facturación, alertas): se publican desde el MVP aunque nadie los consuma todavía. */
+    public void negocio(String tipo, long negocioId, Map<String, Object> datos) {
+        publicar(tipo, negocioId, 0, datos);
+    }
+
     private void publicar(String tipo, long negocioId, long version, Map<String, Object> datos) {
         bandeja.registrar(SobreEvento.nuevo(tipo, negocioId, reloj.instant(), version, json.writeValueAsString(datos)));
     }

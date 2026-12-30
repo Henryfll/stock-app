@@ -20,7 +20,7 @@ spring:
             - id: plataforma
               uri: ${PLATAFORMA_URL:http://localhost:8082}
               predicates:
-                - Path=/api/v1/exportaciones/**
+                - Path=/api/v1/exportaciones/**,/api/v1/avisos/**,/api/v1/baja/**
             - id: inventario
               uri: ${INVENTARIO_URL:http://localhost:8083}
               predicates:
