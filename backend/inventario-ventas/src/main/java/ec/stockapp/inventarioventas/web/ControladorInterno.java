@@ -44,6 +44,15 @@ public class ControladorInterno {
         return exportacion.generar(p.negocioId());
     }
 
+    public record PeticionImpacto(@jakarta.validation.constraints.Positive long tarifaId) {
+    }
+
+    @PostMapping("/iva/impacto")
+    public ServicioReferencias.ImpactoTarifa impactoIva(@RequestBody @jakarta.validation.Valid PeticionImpacto p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "iva-impacto");
+        return referencias.impacto(p.tarifaId());
+    }
+
     @PostMapping("/altas")
     public ServicioAltas.Resultado alta(@RequestBody Alta a, HttpServletRequest req) {
         FiltroTokenServicio.exigir(req, "altas");

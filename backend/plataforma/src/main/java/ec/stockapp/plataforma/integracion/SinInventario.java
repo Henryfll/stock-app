@@ -15,4 +15,9 @@ public class SinInventario implements ClienteInventario {
     public void crearPrimerLocal(UUID altaId, long negocioId, String nombreLocal, boolean controlaLotes, List<String> categorias) {
         throw new UnsupportedOperationException("inventario-ventas todavía no está disponible");
     }
+
+    @Override
+    public ImpactoTarifa impactoDeTarifa(long tarifaId) {
+        throw new ec.stockapp.kernel.errores.ErrorNegocio(ec.stockapp.kernel.errores.CodigoError.SERVICIO_NO_DISPONIBLE);
+    }
 }

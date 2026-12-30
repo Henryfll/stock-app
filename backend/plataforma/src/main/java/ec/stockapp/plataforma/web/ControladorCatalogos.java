@@ -76,6 +76,11 @@ public class ControladorCatalogos {
         return catalogos.actualizarTarifa(admin(), id, p.nombre(), p.porcentaje(), p.rigeDesde());
     }
 
+    @GetMapping("/tarifas-iva/{id}/impacto")
+    public ServicioCatalogos.Impacto impacto(@PathVariable long id) {
+        return catalogos.impactoDeDesactivar(id);
+    }
+
     @PostMapping("/tarifas-iva/{id}/desactivar")
     @RequiereReautenticacion
     public ServicioCatalogos.Tarifa desactivarTarifa(@PathVariable long id, @RequestBody Reemplazo p) {

@@ -45,8 +45,11 @@ public class ServicioCatalogos {
     private final TransactionTemplate tx;
     private final RegistroAdmin registro;
     private final Emisor emisor;
+    private final ec.stockapp.plataforma.integracion.ClienteInventario inventario;
 
-    public ServicioCatalogos(JdbcClient jdbc, TransactionTemplate tx, RegistroAdmin registro, Emisor emisor) {
+    public ServicioCatalogos(JdbcClient jdbc, TransactionTemplate tx, RegistroAdmin registro, Emisor emisor,
+            ec.stockapp.plataforma.integracion.ClienteInventario inventario) {
+        this.inventario = inventario;
         this.jdbc = jdbc;
         this.tx = tx;
         this.registro = registro;
@@ -132,6 +135,17 @@ public class ServicioCatalogos {
         } catch (DuplicateKeyException e) {
             throw new ErrorNegocio(CodigoError.CONFLICTO, "Ya existe una tarifa con ese nombre.");
         }
+    }
+
+    public record Impacto(long productos, long negocios, boolean aviso, String mensaje) {
+    }
+
+    /** Vista previa de AD-51: a cuántos productos afecta desactivar la tarifa. Solo lee. */
+    public Impacto impactoDeDesactivar(long id) {
+        tarifa(id);
+        var i = inventario.impactoDeTarifa(id);
+        return new Impacto(i.productos(), i.negocios(), true, "Los productos que usan esta tarifa pasarán a la que elijas como reemplazo. "
+                + "Afecta a " + i.productos() + " producto(s) de " + i.negocios() + " negocio(s), que serán notificados. Las ventas ya registradas no cambian.");
     }
 
     /** Desactiva una tarifa indicando cuál la reemplaza (regla 23): la reemplazante es obligatoria y debe estar activa. */

@@ -62,4 +62,18 @@ class TarifasIT extends BaseCatalogoIT {
         assertThat(http.interno("/internal/eventos", http.servicio("eventos"), SobreEvento.nuevo("NegocioEstadoCambiado", 1L, Instant.now(), 1, "{}")).estado()).isEqualTo(400);
         assertThat(jdbc.sql("SELECT count(*) FROM tarifa_iva_ref WHERE id = 20").query(Long.class).single()).isZero();
     }
+
+    @org.junit.jupiter.api.Test
+    void elImpactoDeUnaTarifaCuentaProductosVivosYNegociosDistintos() {
+        producto(dueno(), "A", "10.00", 3);
+        producto(dueno(), "B", "10.00", 3);
+        producto(dueno(OTRO), "C", "10.00", 3);
+        long borrado = producto(dueno(), "D", "10.00", 3);
+        jdbc.sql("UPDATE producto SET eliminado = true, eliminado_en = now() WHERE producto.id = :i AND negocio_id = 1").param("i", borrado).update();
+        producto(dueno(), "E", "10.00", 1);
+        var r = http.interno("/internal/iva/impacto", http.servicio("iva-impacto"), java.util.Map.of("tarifaId", 3));
+        assertThat(r.estado()).isEqualTo(200);
+        assertThat(r.cuerpo().get("productos").asLong()).isEqualTo(3);
+        assertThat(r.cuerpo().get("negocios").asLong()).isEqualTo(2);
+    }
 }

@@ -216,4 +216,23 @@ class DuenoIT extends BasePlataformaIT {
         assertThat(ok.estado()).isEqualTo(200);
         assertThat(ok.cuerpo().get("claveTemporal").asString()).startsWith("Temp-");
     }
+
+    @Autowired ec.stockapp.plataforma.soporte.ConfiguracionDePrueba.InventarioFalso inventarioFalso;
+    @Autowired ec.stockapp.plataforma.catalogo.ServicioCatalogos catalogos;
+
+    @Test
+    void laVistaPreviaDeDesactivarUnaTarifaDiceCuantosProductosAfectaYNoCambiaNada() {
+        long id = jdbc.sql("SELECT id FROM tarifa_iva WHERE activa ORDER BY id LIMIT 1").query(Long.class).single();
+        inventarioFalso.impacto = new ec.stockapp.plataforma.integracion.ClienteInventario.ImpactoTarifa(42, 3);
+        var i = catalogos.impactoDeDesactivar(id);
+        assertThat(i.productos()).isEqualTo(42);
+        assertThat(i.negocios()).isEqualTo(3);
+        assertThat(i.mensaje()).contains("42 producto(s)").contains("notificados");
+        assertThat(jdbc.sql("SELECT activa FROM tarifa_iva WHERE id = :i").param("i", id).query(Boolean.class).single()).isTrue();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> catalogos.impactoDeDesactivar(9999)).isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+        inventarioFalso.falla = true;
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> catalogos.impactoDeDesactivar(id)).isInstanceOfSatisfying(ec.stockapp.kernel.errores.ErrorNegocio.class,
+                e -> assertThat(e.codigo()).isEqualTo(ec.stockapp.kernel.errores.CodigoError.SERVICIO_NO_DISPONIBLE));
+        inventarioFalso.falla = false;
+    }
 }

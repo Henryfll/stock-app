@@ -20,6 +20,15 @@ public class ConfiguracionDePrueba {
         public boolean disponible;
         public boolean falla;
         public int creados;
+        public ImpactoTarifa impacto = new ImpactoTarifa(0, 0);
+
+        @Override
+        public ImpactoTarifa impactoDeTarifa(long tarifaId) {
+            if (falla) {
+                throw new ec.stockapp.kernel.errores.ErrorNegocio(ec.stockapp.kernel.errores.CodigoError.SERVICIO_NO_DISPONIBLE);
+            }
+            return impacto;
+        }
 
         @Override
         public boolean disponible() {

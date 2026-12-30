@@ -70,4 +70,14 @@ public class ServicioReferencias {
                     .param("v", evento.versionObjeto()).update();
         });
     }
+
+    public record ImpactoTarifa(long productos, long negocios) {
+    }
+
+    /** Cuántos productos vivos y cuántos negocios usan la tarifa (vista previa de AD-51); no distingue negocios en estado alguno. */
+    @Transactional(readOnly = true)
+    public ImpactoTarifa impacto(long tarifaId) {
+        return jdbc.sql("SELECT count(*) AS productos, count(DISTINCT negocio_id) AS negocios FROM producto WHERE tarifa_iva_id = :t AND NOT eliminado")
+                .param("t", tarifaId).query((rs, i) -> new ImpactoTarifa(rs.getLong(1), rs.getLong(2))).single();
+    }
 }

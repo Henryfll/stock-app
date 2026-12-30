@@ -41,4 +41,14 @@ public class ClienteInventarioHttp implements ClienteInventario {
             throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
         }
     }
+
+    @Override
+    public ImpactoTarifa impactoDeTarifa(long tarifaId) {
+        try {
+            return cliente.post().uri("/internal/iva/impacto").header("X-Token-Servicio", emisor.emitir("inventario", List.of("iva-impacto")))
+                    .contentType(MediaType.APPLICATION_JSON).body(Map.of("tarifaId", tarifaId)).retrieve().body(ImpactoTarifa.class);
+        } catch (RestClientException e) {
+            throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
+        }
+    }
 }

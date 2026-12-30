@@ -296,3 +296,7 @@ Sigue pendiente, sin ocultarlo: aviso por correo a los dueños tras corregir el 
 - La contraseña temporal sale una sola vez en la respuesta al administrador (que debe darla por llamada al teléfono registrado). No queda en eventos, registros ni correos.
 - Quedan: el trámite en `tramite_soporte` (de solo inserción: quién verificó qué, valores anteriores y nuevos, sin copias de documentos), el registro del administrador y la acción del negocio.
 - Límite conocido: si identidad cambia la cuenta y justo después falla el guardado del trámite en plataforma, se registra el error en el log y se entrega igualmente la contraseña (identidad ya dejó su propio registro del administrador); no hay una transacción entre los dos servicios.
+
+### Vista previa al desactivar una tarifa de IVA (AD-51)
+
+`GET /admin/api/v1/tarifas-iva/{id}/impacto` (solo lectura) devuelve cuántos productos vivos y cuántos negocios usan la tarifa, con el mensaje para la confirmación. Plataforma se lo pregunta a inventario (`/internal/iva/impacto`, operación `iva-impacto`); si inventario no responde, devuelve 503 y no inventa un número. El listado y cierre de las propias sesiones del administrador (AD-05) ya existían en `/admin/api/v1/cuenta/sesiones` y salen de la lista de pendientes.

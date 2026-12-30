@@ -11,4 +11,10 @@ public interface ClienteInventario {
 
     /** Idempotente por {@code altaId}: repetir la llamada no crea otro local ni otras categorías. */
     void crearPrimerLocal(UUID altaId, long negocioId, String nombreLocal, boolean controlaLotes, List<String> categorias);
+
+    record ImpactoTarifa(long productos, long negocios) {
+    }
+
+    /** Productos y negocios que usan la tarifa; lanza SERVICIO_NO_DISPONIBLE si inventario no responde. */
+    ImpactoTarifa impactoDeTarifa(long tarifaId);
 }
