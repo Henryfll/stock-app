@@ -60,4 +60,4 @@ stockapp:
       destinos:
         - { tipos: [NegocioEstadoCambiado], url: "${IDENTIDAD_URL:http://localhost:8081}/internal/referencias/negocio", audiencia: identidad, operacion: referencias }
         - { tipos: [TarifaIvaCambiada, TarifaIvaReemplazada, FormaPagoCambiada], url: "${INVENTARIO_URL:http://localhost:8083}/internal/eventos", audiencia: inventario, operacion: eventos }
-        - { tipos: [AccionAdminRegistrada, AccionRegistrada], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }
+        - { tipos: [AccionAdminRegistrada, AccionRegistrada, CorreoSolicitado], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }

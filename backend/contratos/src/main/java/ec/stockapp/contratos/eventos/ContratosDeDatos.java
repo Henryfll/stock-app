@@ -22,7 +22,8 @@ public final class ContratosDeDatos {
             "correo-cambiado", List.of("correoNuevo"),
             "dueno-nombrado", List.of("cuenta"),
             "dueno-quitado", List.of("cuenta"),
-            "dueno-reemplazado", List.of("cuenta"));
+            "dueno-reemplazado", List.of("cuenta"),
+            "datos-negocio-corregidos", List.of("ruc", "razonSocial"));
 
     private ContratosDeDatos() {
     }

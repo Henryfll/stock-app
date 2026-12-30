@@ -1,5 +1,7 @@
 package ec.stockapp.plataforma.negocio;
 
+import ec.stockapp.plataforma.integracion.ClienteIdentidad;
+import org.slf4j.LoggerFactory;
 import ec.stockapp.kernel.errores.CodigoError;
 import ec.stockapp.kernel.errores.ErrorNegocio;
 import ec.stockapp.kernel.validadores.Ruc;
@@ -30,8 +32,13 @@ public class ServicioCorrecciones {
     private final JsonMapper json;
     private final Clock reloj;
     private final ServicioNegocios negocios;
+    private final ec.stockapp.plataforma.integracion.ClienteIdentidad identidad;
+    private final ec.stockapp.plataforma.eventos.Emisor emisor;
 
-    public ServicioCorrecciones(ServicioNegocios negocios, JdbcClient jdbc, TransactionTemplate tx, RegistroAdmin registro, JsonMapper json, Clock reloj) {
+    public ServicioCorrecciones(ServicioNegocios negocios, JdbcClient jdbc, TransactionTemplate tx, RegistroAdmin registro, JsonMapper json, Clock reloj,
+            ec.stockapp.plataforma.integracion.ClienteIdentidad identidad, ec.stockapp.plataforma.eventos.Emisor emisor) {
+        this.identidad = identidad;
+        this.emisor = emisor;
         this.negocios = negocios;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -85,6 +92,19 @@ public class ServicioCorrecciones {
         } catch (DuplicateKeyException e) {
             throw new ErrorNegocio(CodigoError.RUC_YA_EXISTE);
         }
+        avisarADuenos(negocioId);
         return negocios.ficha(negocioId);
+    }
+
+    /** Mejor esfuerzo: la corrección ya está hecha y registrada; si identidad no responde, el aviso no se pierde la corrección sino que se anota. */
+    private void avisarADuenos(long negocioId) {
+        try {
+            var ficha = negocios.ficha(negocioId);
+            var duenos = identidad.duenos(negocioId).stream().filter(ClienteIdentidad.DuenoActual::activa).toList();
+            tx.executeWithoutResult(e -> duenos.forEach(d -> emisor.correo(negocioId, "datos-negocio-corregidos", d.correo(),
+                    Map.of("ruc", ficha.ruc(), "razonSocial", ficha.razonSocial()))));
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger(ServicioCorrecciones.class).warn("No se pudo avisar a los dueños del negocio {} de la corrección", negocioId, e);
+        }
     }
 }

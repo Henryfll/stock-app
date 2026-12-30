@@ -125,6 +125,20 @@ class DuenoIT extends BasePlataformaIT {
     }
 
     @Test
+    void laCorreccionAvisaPorCorreoALosDuenosActivosYSiIdentidadCaeLaCorreccionSigueVigente() {
+        identidad.duenos.add(new ec.stockapp.plataforma.integracion.ClienteIdentidad.DuenoActual(7, 100, "A", "a@t.ec", null, true));
+        identidad.duenos.add(new ec.stockapp.plataforma.integracion.ClienteIdentidad.DuenoActual(8, 101, "B", "b@t.ec", null, false));
+        correcciones.corregir(1, 1, cambio("1790016919001", "Sociedad Nueva S.A.", null));
+        var correos = jdbc.sql("SELECT datos::text FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(String.class).list();
+        assertThat(correos).hasSize(1);
+        assertThat(correos.get(0)).contains("datos-negocio-corregidos").contains("a@t.ec").contains("1790016919001").doesNotContain("b@t.ec");
+        identidad.caida.set(true);
+        var r = correcciones.corregir(1, 1, new ec.stockapp.plataforma.negocio.ServicioCorrecciones.Correccion(null, "Otra Razón S.A.", null, "Cédula y RUC", "Error de digitación"));
+        assertThat(r.razonSocial()).isEqualTo("Otra Razón S.A.");
+        assertThat(jdbc.sql("SELECT count(*) FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
     void laCorreccionDelRucValidaGuardaElValorAnteriorYQueSeVerifico() {
         var r = correcciones.corregir(1, 1, cambio("1790016919001", "Sociedad Nueva S.A.", null));
         assertThat(r.ruc()).isEqualTo("1790016919001");

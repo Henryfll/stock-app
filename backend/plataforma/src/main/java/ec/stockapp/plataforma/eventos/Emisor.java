@@ -54,6 +54,15 @@ public class Emisor {
         publicar(TiposEvento.ACCION_ADMIN_REGISTRADA, negocioId, 0, datos);
     }
 
+    /** Pide a auditoria-notificaciones un correo (RF-58): solo plantilla, destinatario y datos no secretos. */
+    public void correo(long negocioId, String plantilla, String destinatario, Map<String, Object> datos) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("plantilla", plantilla);
+        cuerpo.put("destinatario", destinatario);
+        cuerpo.put("datos", datos);
+        publicar(TiposEvento.CORREO_SOLICITADO, negocioId, 0, cuerpo);
+    }
+
     private SobreEvento publicar(String tipo, Long negocioId, long version, Map<String, Object> datos) {
         SobreEvento evento = SobreEvento.nuevo(tipo, negocioId, reloj.instant(), version, json.writeValueAsString(datos));
         bandeja.registrar(evento);

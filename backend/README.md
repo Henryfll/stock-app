@@ -300,3 +300,7 @@ Sigue pendiente, sin ocultarlo: aviso por correo a los dueños tras corregir el 
 ### Vista previa al desactivar una tarifa de IVA (AD-51)
 
 `GET /admin/api/v1/tarifas-iva/{id}/impacto` (solo lectura) devuelve cuántos productos vivos y cuántos negocios usan la tarifa, con el mensaje para la confirmación. Plataforma se lo pregunta a inventario (`/internal/iva/impacto`, operación `iva-impacto`); si inventario no responde, devuelve 503 y no inventa un número. El listado y cierre de las propias sesiones del administrador (AD-05) ya existían en `/admin/api/v1/cuenta/sesiones` y salen de la lista de pendientes.
+
+### Aviso por correo tras corregir los datos del negocio (RF-58)
+
+Después de corregir RUC, razón social o tipo, plataforma pide a `auditoria-notificaciones` (evento `CorreoSolicitado`, plantilla `datos-negocio-corregidos`, ahora también en el puente de plataforma) un correo a cada dueño activo, con el RUC y la razón social nuevos. Es de mejor esfuerzo: si identidad no responde, la corrección sigue vigente y registrada, y solo se anota una advertencia en el log (no hay reintento del aviso). Crear una categoría al asignarla a un producto no necesita cambios del backend: la PWA llama a `POST /api/v1/categorias` y luego asigna el producto. El correo al reemplazar una tarifa de IVA sigue pendiente (requiere que identidad entregue los dueños de todos los negocios afectados).

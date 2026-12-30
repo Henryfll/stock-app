@@ -31,6 +31,9 @@ public class Plantillas {
                     "{cuenta} ahora es dueño de tu negocio.", "cuenta"),
             "dueno-quitado", new Plantilla("Un dueño dejó de serlo en tu negocio",
                     "{cuenta} ya no es dueño de tu negocio.", "cuenta"),
+            "datos-negocio-corregidos", new Plantilla("El soporte corrigió los datos de tu negocio",
+                    "Tras verificar los documentos, el soporte de la plataforma corrigió los datos de tu negocio. RUC: {ruc}. Razón social: {razonSocial}. Si no lo esperabas, comunícate con el soporte.",
+                    "ruc", "razonSocial"),
             "dueno-reemplazado", new Plantilla("El soporte reemplazó a un dueño de tu negocio",
                     "El soporte de la plataforma, tras verificar los documentos, cambió a un dueño de tu negocio: ahora es {cuenta}. Si no lo esperabas, comunícate con el soporte.", "cuenta"));
 
