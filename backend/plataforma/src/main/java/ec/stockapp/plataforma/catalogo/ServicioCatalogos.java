@@ -46,10 +46,12 @@ public class ServicioCatalogos {
     private final RegistroAdmin registro;
     private final Emisor emisor;
     private final ec.stockapp.plataforma.integracion.ClienteInventario inventario;
+    private final ec.stockapp.plataforma.integracion.ClienteIdentidad identidad;
 
     public ServicioCatalogos(JdbcClient jdbc, TransactionTemplate tx, RegistroAdmin registro, Emisor emisor,
-            ec.stockapp.plataforma.integracion.ClienteInventario inventario) {
+            ec.stockapp.plataforma.integracion.ClienteInventario inventario, ec.stockapp.plataforma.integracion.ClienteIdentidad identidad) {
         this.inventario = inventario;
+        this.identidad = identidad;
         this.jdbc = jdbc;
         this.tx = tx;
         this.registro = registro;
@@ -150,6 +152,36 @@ public class ServicioCatalogos {
 
     /** Desactiva una tarifa indicando cuál la reemplaza (regla 23): la reemplazante es obligatoria y debe estar activa. */
     public Tarifa desactivarTarifa(long admin, long id, Long reemplazadaPor) {
+        // Antes del cambio, mientras los productos aún usan la tarifa: de ahí salen los negocios a avisar.
+        List<Long> afectados = List.of();
+        try {
+            if (tarifa(id).activa()) {
+                afectados = inventario.impactoDeTarifa(id).negocioIds();
+            }
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(ServicioCatalogos.class).warn("No se pudo consultar los negocios afectados por la tarifa {}", id, e);
+        }
+        Tarifa resultado = desactivar(admin, id, reemplazadaPor);
+        if (!afectados.isEmpty() && !resultado.activa()) {
+            avisarReemplazo(afectados, tarifa(id), tarifa(resultado.reemplazadaPor()));
+        }
+        return resultado;
+    }
+
+    /** Mejor esfuerzo: la tarifa ya cambió y quedó registrada; un negocio cuyo aviso falla se anota y se sigue con el resto. */
+    private void avisarReemplazo(List<Long> negocios, Tarifa anterior, Tarifa nueva) {
+        for (long negocio : negocios) {
+            try {
+                var duenos = identidad.duenos(negocio).stream().filter(ec.stockapp.plataforma.integracion.ClienteIdentidad.DuenoActual::activa).toList();
+                tx.executeWithoutResult(e -> duenos.forEach(d -> emisor.correo(negocio, "tarifa-iva-reemplazada", d.correo(),
+                        java.util.Map.of("anterior", anterior.nombre(), "nueva", nueva.nombre()))));
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(ServicioCatalogos.class).warn("No se pudo avisar al negocio {} del reemplazo de la tarifa", negocio, e);
+            }
+        }
+    }
+
+    private Tarifa desactivar(long admin, long id, Long reemplazadaPor) {
         return tx.execute(e -> {
             Tarifa antes = tarifa(id);
             if (!antes.activa()) {

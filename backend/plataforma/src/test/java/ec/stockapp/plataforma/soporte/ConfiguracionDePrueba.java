@@ -20,7 +20,7 @@ public class ConfiguracionDePrueba {
         public boolean disponible;
         public boolean falla;
         public int creados;
-        public ImpactoTarifa impacto = new ImpactoTarifa(0, 0);
+        public ImpactoTarifa impacto = new ImpactoTarifa(0, 0, java.util.List.of());
 
         @Override
         public ImpactoTarifa impactoDeTarifa(long tarifaId) {

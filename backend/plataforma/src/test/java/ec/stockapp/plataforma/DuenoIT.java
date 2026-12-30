@@ -237,7 +237,7 @@ class DuenoIT extends BasePlataformaIT {
     @Test
     void laVistaPreviaDeDesactivarUnaTarifaDiceCuantosProductosAfectaYNoCambiaNada() {
         long id = jdbc.sql("SELECT id FROM tarifa_iva WHERE activa ORDER BY id LIMIT 1").query(Long.class).single();
-        inventarioFalso.impacto = new ec.stockapp.plataforma.integracion.ClienteInventario.ImpactoTarifa(42, 3);
+        inventarioFalso.impacto = new ec.stockapp.plataforma.integracion.ClienteInventario.ImpactoTarifa(42, 3, java.util.List.of(1L, 2L, 3L));
         var i = catalogos.impactoDeDesactivar(id);
         assertThat(i.productos()).isEqualTo(42);
         assertThat(i.negocios()).isEqualTo(3);
@@ -247,6 +247,24 @@ class DuenoIT extends BasePlataformaIT {
         inventarioFalso.falla = true;
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> catalogos.impactoDeDesactivar(id)).isInstanceOfSatisfying(ec.stockapp.kernel.errores.ErrorNegocio.class,
                 e -> assertThat(e.codigo()).isEqualTo(ec.stockapp.kernel.errores.CodigoError.SERVICIO_NO_DISPONIBLE));
+        inventarioFalso.falla = false;
+    }
+
+    @Test
+    void alReemplazarUnaTarifaSeAvisaALosDuenosDeLosNegociosQueLaUsaban() {
+        var activas = jdbc.sql("SELECT id FROM tarifa_iva WHERE activa ORDER BY id LIMIT 2").query(Long.class).list();
+        inventarioFalso.impacto = new ec.stockapp.plataforma.integracion.ClienteInventario.ImpactoTarifa(5, 1, java.util.List.of(1L));
+        identidad.duenos.add(new ec.stockapp.plataforma.integracion.ClienteIdentidad.DuenoActual(7, 100, "A", "a@t.ec", null, true));
+        var r = catalogos.desactivarTarifa(1, activas.get(0), activas.get(1));
+        assertThat(r.activa()).isFalse();
+        var correos = jdbc.sql("SELECT datos::text FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(String.class).list();
+        assertThat(correos).hasSize(1);
+        assertThat(correos.get(0)).contains("tarifa-iva-reemplazada").contains("a@t.ec");
+        // inventario caído: la tarifa igual se reemplaza, sin avisos
+        var otras = jdbc.sql("SELECT id FROM tarifa_iva WHERE activa ORDER BY id LIMIT 2").query(Long.class).list();
+        inventarioFalso.falla = true;
+        assertThat(catalogos.desactivarTarifa(1, otras.get(0), otras.get(1)).activa()).isFalse();
+        assertThat(jdbc.sql("SELECT count(*) FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(Long.class).single()).isEqualTo(1);
         inventarioFalso.falla = false;
     }
 }

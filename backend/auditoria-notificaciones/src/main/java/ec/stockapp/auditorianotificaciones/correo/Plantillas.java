@@ -34,6 +34,9 @@ public class Plantillas {
             "datos-negocio-corregidos", new Plantilla("El soporte corrigió los datos de tu negocio",
                     "Tras verificar los documentos, el soporte de la plataforma corrigió los datos de tu negocio. RUC: {ruc}. Razón social: {razonSocial}. Si no lo esperabas, comunícate con el soporte.",
                     "ruc", "razonSocial"),
+            "tarifa-iva-reemplazada", new Plantilla("Cambió una tarifa de IVA en tus productos",
+                    "La tarifa «{anterior}» fue reemplazada por «{nueva}». Tus productos que la usaban pasan a la nueva tarifa para las ventas nuevas; las ventas ya registradas no cambian.",
+                    "anterior", "nueva"),
             "dueno-reemplazado", new Plantilla("El soporte reemplazó a un dueño de tu negocio",
                     "El soporte de la plataforma, tras verificar los documentos, cambió a un dueño de tu negocio: ahora es {cuenta}. Si no lo esperabas, comunícate con el soporte.", "cuenta"));
 

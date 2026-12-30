@@ -71,13 +71,16 @@ public class ServicioReferencias {
         });
     }
 
-    public record ImpactoTarifa(long productos, long negocios) {
+    public record ImpactoTarifa(long productos, long negocios, java.util.List<Long> negocioIds) {
     }
 
     /** Cuántos productos vivos y cuántos negocios usan la tarifa (vista previa de AD-51); no distingue negocios en estado alguno. */
     @Transactional(readOnly = true)
     public ImpactoTarifa impacto(long tarifaId) {
-        return jdbc.sql("SELECT count(*) AS productos, count(DISTINCT negocio_id) AS negocios FROM producto WHERE tarifa_iva_id = :t AND NOT eliminado")
-                .param("t", tarifaId).query((rs, i) -> new ImpactoTarifa(rs.getLong(1), rs.getLong(2))).single();
+        long productos = jdbc.sql("SELECT count(*) FROM producto WHERE tarifa_iva_id = :t AND NOT eliminado").param("t", tarifaId).query(Long.class).single();
+        var ids = jdbc.sql("SELECT DISTINCT negocio_id FROM producto WHERE tarifa_iva_id = :t AND NOT eliminado ORDER BY negocio_id LIMIT 5000")
+                .param("t", tarifaId).query(Long.class).list();
+        long negocios = jdbc.sql("SELECT count(DISTINCT negocio_id) FROM producto WHERE tarifa_iva_id = :t AND NOT eliminado").param("t", tarifaId).query(Long.class).single();
+        return new ImpactoTarifa(productos, negocios, ids);
     }
 }

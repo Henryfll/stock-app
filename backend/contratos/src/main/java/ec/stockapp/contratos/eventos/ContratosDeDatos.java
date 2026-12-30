@@ -23,6 +23,7 @@ public final class ContratosDeDatos {
             "dueno-nombrado", List.of("cuenta"),
             "dueno-quitado", List.of("cuenta"),
             "dueno-reemplazado", List.of("cuenta"),
+            "tarifa-iva-reemplazada", List.of("anterior", "nueva"),
             "datos-negocio-corregidos", List.of("ruc", "razonSocial"));
 
     private ContratosDeDatos() {
