@@ -37,11 +37,18 @@ public class ControladorNegocios {
     public record CorreccionPeticion(String ruc, String razonSocial, String tipoContribuyente, @NotBlank String verificado, @NotBlank String motivo) {
     }
 
+    public record ReemplazoPeticion(long membresiaId, @NotBlank String nombre, @NotBlank String correo, String telefono, @NotBlank String verificado, String documentoTraspaso,
+            @NotBlank String motivo) {
+    }
+
     private final ServicioNegocios negocios;
     private final ServicioAlta alta;
     private final ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones;
+    private final ec.stockapp.plataforma.negocio.ServicioReemplazoDueno reemplazoDueno;
 
-    public ControladorNegocios(ServicioNegocios negocios, ServicioAlta alta, ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones) {
+    public ControladorNegocios(ServicioNegocios negocios, ServicioAlta alta, ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones,
+            ec.stockapp.plataforma.negocio.ServicioReemplazoDueno reemplazoDueno) {
+        this.reemplazoDueno = reemplazoDueno;
         this.correcciones = correcciones;
         this.negocios = negocios;
         this.alta = alta;
@@ -106,5 +113,18 @@ public class ControladorNegocios {
     @RequiereReautenticacion
     public ServicioNegocios.Negocio corregir(@PathVariable long id, @Valid @RequestBody CorreccionPeticion p) {
         return correcciones.corregir(admin(), id, new ec.stockapp.plataforma.negocio.ServicioCorrecciones.Correccion(p.ruc(), p.razonSocial(), p.tipoContribuyente(), p.verificado(), p.motivo()));
+    }
+
+    @GetMapping("/negocios/{id}/duenos")
+    public java.util.List<ec.stockapp.plataforma.integracion.ClienteIdentidad.DuenoActual> duenos(@PathVariable long id) {
+        return reemplazoDueno.duenos(id);
+    }
+
+    /** RF-57: la contraseña temporal sale una sola vez, en esta respuesta. */
+    @PostMapping("/negocios/{id}/reemplazo-dueno")
+    @RequiereReautenticacion
+    public ec.stockapp.plataforma.negocio.ServicioReemplazoDueno.Resultado reemplazarDueno(@PathVariable long id, @Valid @RequestBody ReemplazoPeticion p) {
+        return reemplazoDueno.reemplazar(admin(), id, new ec.stockapp.plataforma.negocio.ServicioReemplazoDueno.Peticion(p.membresiaId(), p.nombre(), p.correo(), p.telefono(),
+                p.verificado(), p.documentoTraspaso(), p.motivo()));
     }
 }

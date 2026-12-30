@@ -149,4 +149,71 @@ class DuenoIT extends BasePlataformaIT {
         assertThat(jdbc.sql("SELECT count(*) FROM tramite_soporte").query(Long.class).single()).isZero();
         assertThat(jdbc.sql("SELECT ruc FROM negocio WHERE id = 1").query(String.class).single()).isEqualTo("1710034065001");
     }
+
+    @Autowired ec.stockapp.plataforma.negocio.ServicioReemplazoDueno reemplazo;
+
+    private static ec.stockapp.plataforma.negocio.ServicioReemplazoDueno.Peticion pedido(long membresia, String verificado, String traspaso) {
+        return new ec.stockapp.plataforma.negocio.ServicioReemplazoDueno.Peticion(membresia, "Nueva Dueña", "nueva@tienda.ec", "0999999999", verificado, traspaso, "El dueño no puede actuar");
+    }
+
+    private void unDueno() {
+        identidad.duenos.add(new ec.stockapp.plataforma.integracion.ClienteIdentidad.DuenoActual(7, 100, "Dueño Viejo", "viejo@tienda.ec", null, true));
+    }
+
+    @Test
+    void elReemplazoDeDuenoVerificaRegistraYEntregaLaClaveUnaVez() {
+        unDueno();
+        var r = reemplazo.reemplazar(1, 1, pedido(7, "Cédula, RUC y correo registrado", null));
+        assertThat(r.claveTemporal()).startsWith("Temp-");
+        assertThat(r.diasDeVigencia()).isEqualTo(7);
+        assertThat(r.aviso()).contains("llamada");
+        assertThat(identidad.reemplazos).containsExactly("7:nueva@tienda.ec");
+        assertThat(jdbc.sql("SELECT verificado FROM tramite_soporte WHERE tipo = 'REEMPLAZO_DUENO'").query(String.class).single()).contains("Cédula");
+        String resultado = jdbc.sql("SELECT resultado::text FROM tramite_soporte WHERE tipo = 'REEMPLAZO_DUENO'").query(String.class).single();
+        assertThat(resultado).contains("viejo@tienda.ec").contains("nueva@tienda.ec").doesNotContain("Temp-");
+        assertThat(jdbc.sql("SELECT count(*) FROM registro_admin_local WHERE accion = 'DUENO_REEMPLAZADO'").query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT nuevo::text || coalesce(anterior::text, '') FROM registro_admin_local WHERE accion = 'DUENO_REEMPLAZADO'").query(String.class).single()).doesNotContain("Temp-");
+    }
+
+    @Test
+    void enUnaSociedadExigeElDocumentoDeTraspasoYElEstadoDelNegocioImporta() {
+        unDueno();
+        jdbc.sql("UPDATE negocio SET tipo_contribuyente = 'SOCIEDAD' WHERE id = 1").update();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reemplazo.reemplazar(1, 1, pedido(7, "Cédula y RUC", null))).hasMessageContaining("traspaso");
+        assertThat(identidad.reemplazos).isEmpty();
+        reemplazo.reemplazar(1, 1, pedido(7, "Cédula y RUC", "Acta de junta del 12/03/2027"));
+        assertThat(jdbc.sql("SELECT resultado->'verificacion'->>'documentoTraspaso' FROM tramite_soporte").query(String.class).single()).contains("Acta");
+
+        jdbc.sql("UPDATE negocio SET estado = 'DADO_DE_BAJA' WHERE id = 1").update();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reemplazo.reemplazar(1, 1, pedido(7, "Cédula y RUC", "Acta"))).hasMessageContaining("activo o suspendido");
+    }
+
+    @Test
+    void elReemplazoRechazaVerificacionVaciaDuenoInexistenteCorreoRepetidoOIdentidadCaida() {
+        unDueno();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reemplazo.reemplazar(1, 1, pedido(7, " ", null))).hasMessageContaining("verificaste");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reemplazo.reemplazar(1, 1, pedido(99, "Cédula y RUC", null))).isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+        identidad.correosConCuenta.add("nueva@tienda.ec");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reemplazo.reemplazar(1, 1, pedido(7, "Cédula y RUC", null)))
+                .isInstanceOfSatisfying(ec.stockapp.kernel.errores.ErrorNegocio.class, e -> assertThat(e.codigo()).isEqualTo(ec.stockapp.kernel.errores.CodigoError.CORREO_YA_EXISTE));
+        identidad.correosConCuenta.clear();
+        identidad.caida.set(true);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> reemplazo.reemplazar(1, 1, pedido(7, "Cédula y RUC", null)))
+                .isInstanceOfSatisfying(ec.stockapp.kernel.errores.ErrorNegocio.class, e -> assertThat(e.codigo()).isEqualTo(ec.stockapp.kernel.errores.CodigoError.SERVICIO_NO_DISPONIBLE));
+        assertThat(jdbc.sql("SELECT count(*) FROM tramite_soporte").query(Long.class).single()).as("sin cambio en identidad no hay trámite").isZero();
+    }
+
+    @Test
+    void elReemplazoPorHttpSoloLoHaceUnAdministradorConReautenticacion() {
+        unDueno();
+        var cuerpo = Map.of("membresiaId", 7, "nombre", "Nueva", "correo", "n@t.ec", "verificado", "Cédula y RUC", "motivo", "Perdió acceso");
+        assertThat(llamar(HttpMethod.POST, "/admin/api/v1/negocios/1/reemplazo-dueno", token(10, 1, true), cuerpo).estado()).as("un dueño no puede").isEqualTo(403);
+        String admin = emisor.emitir(new ContextoUsuario(1, TipoCuenta.ADMINISTRADOR, null, null, false, null, Set.of(), Set.of(), 1L));
+        assertThat(llamar(HttpMethod.POST, "/admin/api/v1/negocios/1/reemplazo-dueno", admin, cuerpo).estado()).as("sin reautenticar").isEqualTo(401);
+        String vigente = emisor.emitir(new ContextoUsuario(1, TipoCuenta.ADMINISTRADOR, null, null, false, null, Set.of(), Set.of(), 1L, java.time.Instant.now().getEpochSecond() + 120));
+        assertThat(llamar(HttpMethod.GET, "/admin/api/v1/negocios/1/duenos", vigente, null).cuerpo()).hasSize(1);
+        R ok = llamar(HttpMethod.POST, "/admin/api/v1/negocios/1/reemplazo-dueno", vigente, cuerpo);
+        assertThat(ok.estado()).isEqualTo(200);
+        assertThat(ok.cuerpo().get("claveTemporal").asString()).startsWith("Temp-");
+    }
 }

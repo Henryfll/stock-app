@@ -17,4 +17,16 @@ public interface ClienteIdentidad {
      * Es la misma lógica idempotente por versión que luego usará el consumidor de eventos.
      */
     void confirmarEstado(SobreEvento evento);
+
+    record DuenoActual(long membresiaId, long cuentaId, String nombre, String correo, String telefono, boolean activa) {
+    }
+
+    record DuenoReemplazado(long membresiaId, long cuentaId, String claveTemporal, int diasDeVigencia) {
+    }
+
+    /** Los dueños del negocio, para que soporte elija a cuál reemplazar. */
+    java.util.List<DuenoActual> duenos(long negocioId);
+
+    /** RF-57: cambia nombre, correo y contraseña temporal del dueño y le cierra las sesiones. Lanza CORREO_YA_EXISTE o NO_ENCONTRADO. */
+    DuenoReemplazado reemplazarDueno(long adminCuentaId, long negocioId, long membresiaId, String nombre, String correo, String telefono);
 }

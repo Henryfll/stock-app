@@ -27,6 +27,7 @@ class AccesoHttpIT extends BaseIdentidadIT {
     @Value("${local.server.port}") int puerto;
     @Autowired JdbcClient jdbc;
     @Autowired ServicioAlta alta;
+    @Autowired ec.stockapp.identidadacceso.sesion.ServicioSesiones sesiones;
 
     final EmisorTokenInterno usuarios = new EmisorTokenInterno(clavePrivada(), Clock.systemUTC(), Duration.ofSeconds(45), "gateway");
     final EmisorTokenServicio servicios = new EmisorTokenServicio("gateway", clavePrivada(), Clock.systemUTC(), Duration.ofMinutes(2));
@@ -100,6 +101,62 @@ class AccesoHttpIT extends BaseIdentidadIT {
         // token correcto, sesión inexistente: llega al servicio y responde 401 de negocio
         assertThat(estado("POST", "/internal/sesiones/introspeccion", "X-Token-Servicio",
                 servicios.emitir("identidad", List.of("introspeccion")), cuerpo)).isEqualTo(401);
+    }
+
+    @Test
+    void elReemplazoDeDuenoCambiaLaCuentaCierraSesionesAvisaYNoDejaRastroDeClaves() {
+        String alta = servicios.emitir("identidad", List.of("alta"));
+        long cuenta5 = 0;
+        for (var datos : List.of(java.util.Map.of("negocioId", 5, "correo", "viejo@tienda.ec", "nombre", "Dueño Viejo"), java.util.Map.of("negocioId", 6, "correo", "otro@negocio.ec", "nombre", "Otro"))) {
+            var cuerpo = new java.util.HashMap<String, Object>(datos);
+            cuerpo.put("estado", "ACTIVO");
+            var r = http().post().uri("/internal/altas").header("X-Token-Servicio", alta).contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().body(java.util.Map.class);
+            if (datos.get("negocioId").equals(5)) {
+                cuenta5 = ((Number) r.get("cuentaId")).longValue();
+            }
+        }
+        // un segundo dueño en el negocio 5, para comprobar el aviso
+        long rolDueno = jdbc.sql("SELECT id FROM rol WHERE negocio_id = 5 AND es_dueno").query(Long.class).single();
+        long otra = jdbc.sql("INSERT INTO cuenta (tipo, correo, nombre, hash_clave) VALUES ('NEGOCIO', 'socio@tienda.ec', 'Socio', 'x') RETURNING id").query(Long.class).single();
+        jdbc.sql("INSERT INTO membresia (negocio_id, cuenta_id, rol_id) VALUES (5, :c, :r)").param("c", otra).param("r", rolDueno).update();
+        String sesionVieja = sesiones.abrir(cuenta5, "NEGOCIO", "tel", "1.1.1.1");
+        assertThat(sesiones.introspeccionar(sesionVieja)).isNotNull();
+
+        String token = servicios.emitir("identidad", List.of("duenos"));
+        var lista = http().post().uri("/internal/duenos/listar").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON).body(java.util.Map.of("negocioId", 5))
+                .retrieve().body(java.util.List.class);
+        assertThat(lista).hasSize(2);
+        long membresia = jdbc.sql("SELECT id FROM membresia WHERE cuenta_id = :c").param("c", cuenta5).query(Long.class).single();
+
+        var cuerpo = java.util.Map.of("adminCuentaId", 1, "negocioId", 5, "membresiaId", membresia, "nombre", "Dueña Nueva", "correo", "nueva@tienda.ec");
+        var r = http().post().uri("/internal/duenos/reemplazo").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().body(java.util.Map.class);
+        assertThat((String) r.get("claveTemporal")).hasSize(12);
+        assertThat(r.get("diasDeVigencia")).isEqualTo(7);
+        var fila = jdbc.sql("SELECT nombre, correo, clave_temporal, terminos_version, hash_clave FROM cuenta WHERE id = :c").param("c", cuenta5).query().singleRow();
+        assertThat(fila.get("nombre")).isEqualTo("Dueña Nueva");
+        assertThat(fila.get("correo")).isEqualTo("nueva@tienda.ec");
+        assertThat(fila.get("clave_temporal")).isEqualTo(true);
+        assertThat(fila.get("terminos_version")).as("el nuevo dueño acepta los términos").isNull();
+        assertThat((String) fila.get("hash_clave")).doesNotContain((String) r.get("claveTemporal"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> sesiones.introspeccionar(sesionVieja)).as("el dueño anterior pierde el acceso al instante").isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+
+        var correos = jdbc.sql("SELECT datos::text FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(String.class).list();
+        assertThat(correos).anyMatch(c -> c.contains("dueno-reemplazado") && c.contains("socio@tienda.ec") && c.contains("Dueña Nueva"));
+        assertThat(correos).anyMatch(c -> c.contains("correo-cambiado") && c.contains("viejo@tienda.ec"));
+        assertThat(correos).noneMatch(c -> c.contains(r.get("claveTemporal").toString()));
+        assertThat(jdbc.sql("SELECT count(*) FROM evento_salida WHERE tipo = 'AccionAdminRegistrada'").query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT datos::text FROM evento_salida WHERE tipo = 'AccionAdminRegistrada'").query(String.class).single()).doesNotContain(r.get("claveTemporal").toString());
+
+        // errores: otro negocio, correo repetido, dato inválido, token sin la operación
+        var ajeno = java.util.Map.of("adminCuentaId", 1, "negocioId", 6, "membresiaId", membresia, "nombre", "X", "correo", "z@z.ec");
+        assertThat(estado("POST", "/internal/duenos/reemplazo", "X-Token-Servicio", token, ajeno)).as("la membresía es de otro negocio").isEqualTo(404);
+        var repetido = java.util.Map.of("adminCuentaId", 1, "negocioId", 5, "membresiaId", membresia, "nombre", "Y", "correo", "SOCIO@tienda.ec");
+        assertThat(estado("POST", "/internal/duenos/reemplazo", "X-Token-Servicio", token, repetido)).isEqualTo(409);
+        assertThat(jdbc.sql("SELECT correo FROM cuenta WHERE id = :c").param("c", cuenta5).query(String.class).single()).as("el rechazo no cambia nada").isEqualTo("nueva@tienda.ec");
+        var malo = java.util.Map.of("adminCuentaId", 1, "negocioId", 5, "membresiaId", membresia, "nombre", "Y", "correo", "no-es-correo");
+        assertThat(estado("POST", "/internal/duenos/reemplazo", "X-Token-Servicio", token, malo)).isEqualTo(400);
+        assertThat(estado("POST", "/internal/duenos/reemplazo", "X-Token-Servicio", servicios.emitir("identidad", List.of("alta")), cuerpo)).isEqualTo(403);
+        assertThat(estado("POST", "/internal/duenos/reemplazo", null, null, cuerpo)).isEqualTo(401);
     }
 
     @Test

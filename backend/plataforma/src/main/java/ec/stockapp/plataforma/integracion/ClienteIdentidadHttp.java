@@ -48,6 +48,25 @@ public class ClienteIdentidadHttp implements ClienteIdentidad {
                 .contentType(MediaType.APPLICATION_JSON).body(evento).retrieve().toBodilessEntity());
     }
 
+    @Override
+    public List<DuenoActual> duenos(long negocioId) {
+        return llamar(() -> java.util.Arrays.asList(cliente.post().uri("/internal/duenos/listar").header("X-Token-Servicio", emisor.emitir("identidad", List.of("duenos")))
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("negocioId", negocioId)).retrieve().body(DuenoActual[].class)));
+    }
+
+    @Override
+    public DuenoReemplazado reemplazarDueno(long adminCuentaId, long negocioId, long membresiaId, String nombre, String correo, String telefono) {
+        Map<String, Object> cuerpo = new HashMap<>();
+        cuerpo.put("adminCuentaId", adminCuentaId);
+        cuerpo.put("negocioId", negocioId);
+        cuerpo.put("membresiaId", membresiaId);
+        cuerpo.put("nombre", nombre);
+        cuerpo.put("correo", correo);
+        cuerpo.put("telefono", telefono);
+        return llamar(() -> cliente.post().uri("/internal/duenos/reemplazo").header("X-Token-Servicio", emisor.emitir("identidad", List.of("duenos")))
+                .contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().body(DuenoReemplazado.class));
+    }
+
     /** Traduce el {@code code} del problem+json de identidad; cualquier otra falla es "servicio no disponible". */
     private static <T> T llamar(java.util.function.Supplier<T> llamada) {
         try {

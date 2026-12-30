@@ -30,7 +30,9 @@ public class Plantillas {
             "dueno-nombrado", new Plantilla("Hay un nuevo dueño en tu negocio",
                     "{cuenta} ahora es dueño de tu negocio.", "cuenta"),
             "dueno-quitado", new Plantilla("Un dueño dejó de serlo en tu negocio",
-                    "{cuenta} ya no es dueño de tu negocio.", "cuenta"));
+                    "{cuenta} ya no es dueño de tu negocio.", "cuenta"),
+            "dueno-reemplazado", new Plantilla("El soporte reemplazó a un dueño de tu negocio",
+                    "El soporte de la plataforma, tras verificar los documentos, cambió a un dueño de tu negocio: ahora es {cuenta}. Si no lo esperabas, comunícate con el soporte.", "cuenta"));
 
     public Optional<Mensaje> generar(String plantilla, Map<String, Object> datos) {
         Plantilla p = TODAS.get(plantilla);

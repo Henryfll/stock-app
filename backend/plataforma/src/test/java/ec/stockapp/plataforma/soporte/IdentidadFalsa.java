@@ -20,6 +20,8 @@ public class IdentidadFalsa implements ClienteIdentidad {
     public final Set<Long> negociosCreados = new HashSet<>();
     public final List<SobreEvento> estadosConfirmados = new ArrayList<>();
     public int llamadasDeAlta;
+    public final List<DuenoActual> duenos = new ArrayList<>();
+    public final List<String> reemplazos = new ArrayList<>();
 
     public void reiniciar() {
         caida.set(false);
@@ -28,6 +30,8 @@ public class IdentidadFalsa implements ClienteIdentidad {
         negociosCreados.clear();
         estadosConfirmados.clear();
         llamadasDeAlta = 0;
+        duenos.clear();
+        reemplazos.clear();
     }
 
     @Override
@@ -52,5 +56,28 @@ public class IdentidadFalsa implements ClienteIdentidad {
             throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
         }
         estadosConfirmados.add(evento);
+    }
+
+    @Override
+    public synchronized List<DuenoActual> duenos(long negocioId) {
+        if (caida.get()) {
+            throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
+        }
+        return List.copyOf(duenos);
+    }
+
+    @Override
+    public synchronized DuenoReemplazado reemplazarDueno(long adminCuentaId, long negocioId, long membresiaId, String nombre, String correo, String telefono) {
+        if (caida.get()) {
+            throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
+        }
+        if (duenos.stream().noneMatch(d -> d.membresiaId() == membresiaId)) {
+            throw new ErrorNegocio(CodigoError.NO_ENCONTRADO);
+        }
+        if (!correosConCuenta.add(correo.toLowerCase())) {
+            throw new ErrorNegocio(CodigoError.CORREO_YA_EXISTE);
+        }
+        reemplazos.add(membresiaId + ":" + correo);
+        return new DuenoReemplazado(membresiaId, 500 + membresiaId, "Temp-NUEVA-XYZ123", 7);
     }
 }

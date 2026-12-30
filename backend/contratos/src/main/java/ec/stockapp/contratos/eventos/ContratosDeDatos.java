@@ -21,7 +21,8 @@ public final class ContratosDeDatos {
             "cuenta-bloqueada", List.of("cuentaBloqueada", "minutos"),
             "correo-cambiado", List.of("correoNuevo"),
             "dueno-nombrado", List.of("cuenta"),
-            "dueno-quitado", List.of("cuenta"));
+            "dueno-quitado", List.of("cuenta"),
+            "dueno-reemplazado", List.of("cuenta"));
 
     private ContratosDeDatos() {
     }

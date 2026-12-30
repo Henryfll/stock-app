@@ -49,13 +49,19 @@ public class ControladorInterno {
     public record ExportacionPeticion(@Positive long negocioId) {
     }
 
+    public record ReemplazoPeticion(@Positive long adminCuentaId, @Positive long negocioId, @Positive long membresiaId, @NotBlank String nombre, @NotBlank String correo, String telefono) {
+    }
+
+    private final ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno reemplazoDueno;
     private final ServicioAlta alta;
     private final ServicioReferencias referencias;
     private final ServicioAdministradores administradores;
     private final ec.stockapp.identidadacceso.exportacion.ServicioExportacion exportacion;
 
     public ControladorInterno(ServicioAutenticacion autenticacion, ServicioSesiones sesiones, ServicioAlta alta,
-            ServicioReferencias referencias, ServicioAdministradores administradores, ec.stockapp.identidadacceso.exportacion.ServicioExportacion exportacion) {
+            ServicioReferencias referencias, ServicioAdministradores administradores, ec.stockapp.identidadacceso.exportacion.ServicioExportacion exportacion,
+            ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno reemplazoDueno) {
+        this.reemplazoDueno = reemplazoDueno;
         this.exportacion = exportacion;
         this.autenticacion = autenticacion;
         this.sesiones = sesiones;
@@ -115,6 +121,20 @@ public class ControladorInterno {
     public byte[] exportar(@RequestBody @Valid ExportacionPeticion p, HttpServletRequest req) {
         FiltroTokenServicio.exigir(req, "exportacion");
         return exportacion.generar(p.negocioId());
+    }
+
+    /** Dueños del negocio, para que soporte elija a cuál reemplazar. */
+    @PostMapping("/duenos/listar")
+    public java.util.List<ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno.Dueno> duenos(@RequestBody @Valid ExportacionPeticion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "duenos");
+        return reemplazoDueno.duenos(p.negocioId());
+    }
+
+    /** RF-57: la contraseña temporal sale una sola vez, en esta respuesta, hacia plataforma. */
+    @PostMapping("/duenos/reemplazo")
+    public ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno.Reemplazo reemplazar(@RequestBody @Valid ReemplazoPeticion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "duenos");
+        return reemplazoDueno.reemplazar(p.adminCuentaId(), p.negocioId(), p.membresiaId(), p.nombre(), p.correo(), p.telefono());
     }
 
     @PostMapping("/altas")
