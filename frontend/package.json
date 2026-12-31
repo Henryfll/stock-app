@@ -1,0 +1,40 @@
+{
+  "name": "frontend",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "api": "ng-openapi-gen --input ../backend/contratos/openapi/gateway-auth.json --output projects/api-client/src/lib/gateway-auth && ng-openapi-gen --input ../backend/contratos/openapi/identidad-negocio.json --output projects/api-client/src/lib/identidad-negocio && ng-openapi-gen --input ../backend/contratos/openapi/plataforma-negocio.json --output projects/api-client/src/lib/plataforma-negocio && ng-openapi-gen --input ../backend/contratos/openapi/inventario-negocio.json --output projects/api-client/src/lib/inventario-negocio && ng-openapi-gen --input ../backend/contratos/openapi/auditoria-negocio.json --output projects/api-client/src/lib/auditoria-negocio",
+    "api:revisar": "npm run api && git diff --exit-code -- projects/api-client"
+  },
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/animations": "^22.3.4",
+    "@angular/cdk": "^22.3.6",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/material": "^22.3.6",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@angular/service-worker": "^22.3.4",
+    "decimal.js": "^10.6.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "jsdom": "^31.0.0",
+    "ng-openapi-gen": "^1.1.1",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  }
+}

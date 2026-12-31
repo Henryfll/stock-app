@@ -342,3 +342,10 @@ Técnicas: rutas y escáner con carga diferida, `OnPush` y señales, desplazamie
 ## 15. Decisiones técnicas pendientes
 
 No quedan decisiones técnicas pendientes. Las decisiones de infraestructura, sesión, versiones, nombres provisionales y operación quedaron registradas en las secciones de este documento y en las decisiones 17 a 20 del documento general. Lo que se descubra al construir se agrega aquí.
+
+### Descubierto al construir
+
+- **Dinero en el API:** el backend envía dinero y cantidades como números JSON, no como cadenas decimales (como suponía la sección 2). Las columnas son de 14 dígitos, que caben sin pérdida en un `number`; los tipos `Dinero` y `Cantidad` los leen por texto y calculan siempre en decimal exacto, y envían de vuelta números.
+- **Cliente generado:** se genera una carpeta por contrato OpenAPI (el contrato de autenticación del gateway está escrito a mano porque el gateway devuelve mapas sin tipo). Las funciones se invocan con `Api.invoke(función, parámetros)`.
+- **Sesión inicial:** la lectura de `/cuenta/yo` sin sesión devuelve 401 de forma normal; no debe mostrarse como «sesión vencida».
+

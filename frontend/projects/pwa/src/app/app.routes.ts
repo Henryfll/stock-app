@@ -1,0 +1,54 @@
+import { Routes } from '@angular/router';
+import {
+  guardaDeApp,
+  guardaDeBloqueo,
+  guardaDeInvitado,
+  guardaDePrimerIngreso,
+} from './nucleo/guardas';
+
+/** Cada función se carga de forma diferida (sección 3.1). */
+export const routes: Routes = [
+  {
+    path: 'ingreso',
+    canActivate: [guardaDeInvitado],
+    loadComponent: () => import('./funciones/acceso/ingreso').then((m) => m.Ingreso),
+    title: 'Ingresar',
+  },
+  {
+    path: 'recuperar',
+    canActivate: [guardaDeInvitado],
+    loadComponent: () => import('./funciones/acceso/recuperacion').then((m) => m.Recuperar),
+    title: 'Recuperar acceso',
+  },
+  {
+    path: 'restablecer',
+    loadComponent: () => import('./funciones/acceso/recuperacion').then((m) => m.Restablecer),
+    title: 'Contraseña nueva',
+  },
+  {
+    path: 'primer-ingreso',
+    canActivate: [guardaDePrimerIngreso],
+    loadComponent: () => import('./funciones/acceso/primer-ingreso').then((m) => m.PrimerIngreso),
+    title: 'Antes de empezar',
+  },
+  {
+    path: 'bloqueado',
+    canActivate: [guardaDeBloqueo],
+    loadComponent: () => import('./funciones/acceso/bloqueado').then((m) => m.Bloqueado),
+    title: 'Negocio no disponible',
+  },
+  {
+    path: '',
+    canActivate: [guardaDeApp],
+    loadComponent: () => import('./funciones/panel/estructura').then((m) => m.Estructura),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'panel' },
+      {
+        path: 'panel',
+        loadComponent: () => import('./funciones/panel/panel').then((m) => m.Panel),
+        title: 'Panel',
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];
