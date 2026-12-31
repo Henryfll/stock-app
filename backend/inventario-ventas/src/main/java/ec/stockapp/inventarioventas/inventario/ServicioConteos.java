@@ -141,6 +141,19 @@ public class ServicioConteos {
         return ver(n, conteoId);
     }
 
+    /** Conteos recientes sin sus líneas, del más nuevo al más viejo; quien no es dueño solo ve los de sus locales. */
+    public List<Conteo> listar(long n, String estado) {
+        exigir(Permiso.HACER_CONTEOS);
+        var ctx = ec.stockapp.kernel.seguridad.ContextoActual.requerido();
+        return jdbc.sql("""
+                SELECT id, local_id, estado, hora_corte, nota, documento_id FROM conteo
+                WHERE negocio_id = :n AND (CAST(:estado AS text) IS NULL OR estado = :estado)
+                ORDER BY id DESC LIMIT 100
+                """).param("n", n).param("estado", estado == null || estado.isBlank() ? null : estado.trim().toUpperCase(java.util.Locale.ROOT))
+                .query((rs, i) -> new Conteo(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getTimestamp(4).toInstant(), rs.getString(5), (Long) rs.getObject(6), List.<DetalleConteo>of()))
+                .list().stream().filter(c -> ctx.esDueno() || ctx.puedeOperarEnLocal(c.localId())).toList();
+    }
+
     public Conteo ver(long n, long conteoId) {
         Cabecera c = cabecera(n, conteoId, false);
         boolean costos = tiene(Permiso.VER_COSTOS_Y_UTILIDAD);

@@ -124,6 +124,25 @@ export const routes: Routes = [
         title: 'Venta',
       },
       {
+        path: 'transferencias',
+        canActivate: [exigirPermiso('TRANSFERIR')],
+        data: { tipo: 'transferencia' },
+        loadComponent: () => import('./funciones/inventario/movimiento').then((m) => m.Movimiento),
+        title: 'Transferir a otro local',
+      },
+      {
+        path: 'conteos',
+        canActivate: [exigirPermiso('HACER_CONTEOS')],
+        loadComponent: () => import('./funciones/conteos/lista').then((m) => m.Conteos),
+        title: 'Conteos',
+      },
+      {
+        path: 'conteos/:id',
+        canActivate: [exigirPermiso('HACER_CONTEOS')],
+        loadComponent: () => import('./funciones/conteos/detalle').then((m) => m.ConteoDetalle),
+        title: 'Conteo',
+      },
+      {
         path: 'vender',
         canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
         loadComponent: () => import('./funciones/venta/venta').then((m) => m.Venta),

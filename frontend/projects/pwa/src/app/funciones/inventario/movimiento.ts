@@ -13,6 +13,7 @@ import { Api } from '@stockapp/api-client/inventario-negocio/api';
 import {
   inventarioBaja,
   inventarioEntrada,
+  inventarioTransferencia,
   productosBuscar,
   productosResolver,
 } from '@stockapp/api-client/inventario-negocio/functions';
@@ -39,7 +40,7 @@ interface Linea {
   imports: [FormsModule, MatButton],
   template: `
     <main class="pagina">
-      <h1>{{ esEntrada() ? 'Registrar entrada' : 'Dar de baja' }}</h1>
+      <h1>{{ titulo() }}</h1>
       @if (locales.activo(); as l) {
         <p class="local">
           Local: <strong>{{ l.nombre }}</strong>
@@ -85,6 +86,19 @@ interface Linea {
           [ngModel]="proveedor()"
           (ngModelChange)="proveedor.set($event)"
         />
+      } @else if (esTransferencia()) {
+        <label for="destino">Local de destino</label>
+        <select
+          id="destino"
+          [ngModel]="destinoId()"
+          (ngModelChange)="destinoId.set($event)"
+          name="destino"
+        >
+          <option [ngValue]="null">Elige el local</option>
+          @for (l of otrosLocales(); track l.id) {
+            <option [ngValue]="l.id">{{ l.nombre }}</option>
+          }
+        </select>
       } @else {
         <label for="motivo">Motivo</label>
         <input
@@ -151,7 +165,7 @@ interface Linea {
           [disabled]="enviando() || !locales.activo()"
           (click)="registrar()"
         >
-          {{ enviando() ? 'Registrando…' : esEntrada() ? 'Registrar entrada' : 'Dar de baja' }}
+          {{ enviando() ? 'Registrando…' : titulo() }}
         </button>
       }
     </main>
@@ -159,8 +173,21 @@ interface Linea {
 })
 export class Movimiento implements OnInit {
   /** Dato de ruta: `entrada` o `baja`. */
-  readonly tipo = input<'entrada' | 'baja'>('entrada');
+  readonly tipo = input<'entrada' | 'baja' | 'transferencia'>('entrada');
   protected readonly esEntrada = computed(() => this.tipo() === 'entrada');
+  protected readonly esTransferencia = computed(() => this.tipo() === 'transferencia');
+  protected readonly titulo = computed(
+    () =>
+      ({
+        entrada: 'Registrar entrada',
+        baja: 'Dar de baja',
+        transferencia: 'Transferir a otro local',
+      })[this.tipo()],
+  );
+  protected readonly destinoId = signal<number | null>(null);
+  protected readonly otrosLocales = computed(() =>
+    this.locales.locales().filter((l) => l.id !== this.locales.activo()?.id),
+  );
 
   private readonly api = inject(Api);
   protected readonly locales = inject(LocalActivo);
@@ -250,7 +277,11 @@ export class Movimiento implements OnInit {
   /** Marca cada línea con su problema; devuelve si todo está bien. */
   private validar(): boolean {
     let ok = true;
-    if (!this.esEntrada() && this.motivo().trim() === '') {
+    if (this.esTransferencia() && !this.destinoId()) {
+      this.error.set('Elige el local de destino.');
+      ok = false;
+    }
+    if (this.tipo() === 'baja' && this.motivo().trim() === '') {
       this.error.set('Escribe el motivo de la baja.');
       ok = false;
     }
@@ -300,6 +331,18 @@ export class Movimiento implements OnInit {
             })),
           },
         });
+      } else if (this.esTransferencia()) {
+        await this.api.invoke(inventarioTransferencia, {
+          body: {
+            operacionId: this.operacionId,
+            origenId: local.id,
+            destinoId: this.destinoId()!,
+            lineas: ls.map((l) => ({
+              productoId: l.productoId,
+              cantidad: Cantidad.desdeTexto(l.cantidad)!.aApi(),
+            })),
+          },
+        });
       } else {
         await this.api.invoke(inventarioBaja, {
           body: {
@@ -313,7 +356,14 @@ export class Movimiento implements OnInit {
           },
         });
       }
-      this.hecho.set(this.esEntrada() ? 'Entrada registrada.' : 'Baja registrada.');
+      this.hecho.set(
+        this.esEntrada()
+          ? 'Entrada registrada.'
+          : this.esTransferencia()
+            ? 'Transferencia registrada.'
+            : 'Baja registrada.',
+      );
+      this.destinoId.set(null);
       this.lineas.set([]);
       this.proveedor.set('');
       this.motivo.set('');

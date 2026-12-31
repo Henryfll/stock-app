@@ -15,7 +15,7 @@ describe('Movimiento', () => {
   let f: ComponentFixture<Movimiento>;
   let el: HTMLElement;
 
-  async function abrir(tipo: 'entrada' | 'baja') {
+  async function abrir(tipo: 'entrada' | 'baja' | 'transferencia') {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -27,6 +27,10 @@ describe('Movimiento', () => {
     });
     http = TestBed.inject(HttpTestingController);
     const locales = TestBed.inject(LocalActivo);
+    locales.locales.set([
+      { id: 7, nombre: 'Matriz' },
+      { id: 8, nombre: 'Sucursal' },
+    ]);
     locales.activo.set({ id: 7, nombre: 'Matriz' });
     locales.cargado.set(true);
     f = TestBed.createComponent(Movimiento);
@@ -54,7 +58,9 @@ describe('Movimiento', () => {
     [...el.querySelectorAll('button')]
       .find(
         (b) =>
-          b.textContent?.includes('Registrar entrada') || b.textContent?.includes('Dar de baja'),
+          b.textContent?.includes('Registrar entrada') ||
+          b.textContent?.includes('Dar de baja') ||
+          b.textContent?.includes('Transferir a otro local'),
       )!
       .click();
     await pausa();
@@ -107,5 +113,31 @@ describe('Movimiento', () => {
     await pausa();
     await f.whenStable();
     expect(el.textContent).toContain('Solo hay 1 en este local.');
+  });
+
+  it('una transferencia exige destino y envía origen, destino y cantidades', async () => {
+    await abrir('transferencia');
+    poner('c0', '3');
+    await registrar();
+    await f.whenStable();
+    http.expectNone((r) => r.method === 'POST');
+    expect(el.textContent).toContain('Elige el local de destino');
+    const d = el.querySelector<HTMLSelectElement>('#destino')!;
+    expect([...d.options].some((o) => o.textContent?.includes('Matriz'))).toBe(false);
+    d.selectedIndex = [...d.options].findIndex((o) => o.textContent?.includes('Sucursal'));
+    d.dispatchEvent(new Event('change'));
+    await registrar();
+    const r = http.expectOne(
+      (x) => x.method === 'POST' && x.url.endsWith('/api/v1/transferencias'),
+    );
+    expect(r.request.body).toMatchObject({
+      origenId: 7,
+      destinoId: 8,
+      lineas: [{ productoId: 5, cantidad: 3 }],
+    });
+    r.flush({ id: 1 });
+    await pausa();
+    await f.whenStable();
+    expect(el.textContent).toContain('Transferencia registrada.');
   });
 });

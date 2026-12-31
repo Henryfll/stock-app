@@ -25,6 +25,8 @@ const TAMANO = 30;
           >Registrar entrada</a
         >
         <a *puede="'DAR_DE_BAJA'" mat-stroked-button routerLink="/bajas">Dar de baja</a>
+        <a *puede="'TRANSFERIR'" mat-stroked-button routerLink="/transferencias">Transferir</a>
+        <a *puede="'HACER_CONTEOS'" mat-stroked-button routerLink="/conteos">Conteos</a>
       </p>
       @if (locales.locales().length > 1) {
         <label for="local">Local</label>

@@ -137,6 +137,12 @@ public class ControladorInventario {
         return conteos.iniciar(negocio(), c);
     }
 
+    @GetMapping("/conteos")
+    @RequierePermiso(Permiso.HACER_CONTEOS)
+    public java.util.List<Conteo> listarConteos(@RequestParam(required = false) String estado) {
+        return conteos.listar(negocio(), estado);
+    }
+
     @GetMapping("/conteos/{id}")
     @RequierePermiso(Permiso.HACER_CONTEOS)
     public Conteo verConteo(@PathVariable long id) {

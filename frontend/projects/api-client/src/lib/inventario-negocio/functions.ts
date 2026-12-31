@@ -7,6 +7,8 @@ export type { InventarioAvisoCaducidad$Params as InventarioAvisoCaducidad$Params
 export { inventarioAvisoCaducidad as inventarioAvisoCaducidad } from './fn/inventario/inventario-aviso-caducidad';
 export type { InventarioDefinirAvisoCaducidad$Params as InventarioDefinirAvisoCaducidad$Params } from './fn/inventario/inventario-definir-aviso-caducidad';
 export { inventarioDefinirAvisoCaducidad as inventarioDefinirAvisoCaducidad } from './fn/inventario/inventario-definir-aviso-caducidad';
+export type { InventarioListarConteos$Params as InventarioListarConteos$Params } from './fn/inventario/inventario-listar-conteos';
+export { inventarioListarConteos as inventarioListarConteos } from './fn/inventario/inventario-listar-conteos';
 export type { InventarioIniciarConteo$Params as InventarioIniciarConteo$Params } from './fn/inventario/inventario-iniciar-conteo';
 export { inventarioIniciarConteo as inventarioIniciarConteo } from './fn/inventario/inventario-iniciar-conteo';
 export type { InventarioVerConteo$Params as InventarioVerConteo$Params } from './fn/inventario/inventario-ver-conteo';

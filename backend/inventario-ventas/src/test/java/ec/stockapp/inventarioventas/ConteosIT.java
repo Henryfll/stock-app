@@ -185,4 +185,22 @@ class ConteosIT extends BaseCatalogoIT {
         assertThat(http.get("/api/v1/conteos/" + c, dueno(OTRO)).estado()).isEqualTo(404);
         assertThat(http.post("/api/v1/conteos/" + c + "/aprobar", dueno(OTRO), Map.of("operacionId", op())).estado()).isEqualTo(404);
     }
+
+    @Test
+    void laListaDeConteosFiltraPorEstadoYRespetaLosLocalesDelUsuario() {
+        long c1 = conteo(dueno(), local1());
+        long c2 = conteo(dueno(), local2());
+        assertThat(http.post("/api/v1/conteos/" + c2 + "/cancelar", dueno(), Map.of()).estado()).isEqualTo(200);
+        var abiertos = http.get("/api/v1/conteos?estado=ABIERTO", dueno());
+        assertThat(abiertos.estado()).isEqualTo(200);
+        assertThat(abiertos.cuerpo().size()).isEqualTo(1);
+        assertThat(abiertos.cuerpo().get(0).get("id").asLong()).isEqualTo(c1);
+        assertThat(abiertos.cuerpo().get(0).get("lineas").size()).as("la lista no trae líneas").isZero();
+        assertThat(http.get("/api/v1/conteos", dueno()).cuerpo().size()).isEqualTo(2);
+        String empleado = http.usuario(NEGOCIO, false, java.util.Set.of("HACER_CONTEOS"), java.util.Set.of(local1()));
+        var suyos = http.get("/api/v1/conteos", empleado);
+        assertThat(suyos.cuerpo().size()).as("solo los de su local").isEqualTo(1);
+        assertThat(http.get("/api/v1/conteos", dueno(OTRO)).cuerpo().size()).as("otro negocio no ve nada").isZero();
+        assertThat(http.get("/api/v1/conteos", http.usuario(NEGOCIO, false, java.util.Set.of("VER_STOCK"), java.util.Set.of(local1()))).estado()).isEqualTo(403);
+    }
 }
