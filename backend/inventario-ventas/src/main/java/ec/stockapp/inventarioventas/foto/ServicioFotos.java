@@ -32,12 +32,12 @@ public class ServicioFotos {
 
     private final JdbcClient jdbc;
     private final Clock reloj;
-    private final Path raiz;
+    private final ec.stockapp.kerneldatos.almacen.AlmacenObjetos almacen;
 
-    public ServicioFotos(JdbcClient jdbc, Clock reloj, @Value("${stockapp.fotos.directorio:./datos-fotos}") String directorio) {
+    public ServicioFotos(JdbcClient jdbc, Clock reloj, ec.stockapp.kerneldatos.almacen.AlmacenObjetos almacen) {
         this.jdbc = jdbc;
         this.reloj = reloj;
-        this.raiz = Path.of(directorio).toAbsolutePath().normalize();
+        this.almacen = almacen;
     }
 
     /** Devuelve el tipo y la extensión según los bytes, o {@code null} si no es una imagen admitida. */
@@ -52,14 +52,6 @@ public class ServicioFotos {
             return new String[] {"image/webp", "webp"};
         }
         return null;
-    }
-
-    private Path ruta(String clave) {
-        Path p = raiz.resolve(clave).normalize();
-        if (!p.startsWith(raiz)) {
-            throw new IllegalArgumentException("Clave de foto no válida");
-        }
-        return p;
     }
 
     @Transactional
@@ -78,15 +70,7 @@ public class ServicioFotos {
         String anterior = jdbc.sql("SELECT foto_clave FROM producto WHERE negocio_id = :n AND id = :id AND NOT eliminado FOR UPDATE").param("n", negocio).param("id", producto)
                 .query((rs, i) -> rs.getString(1) == null ? "" : rs.getString(1)).optional().orElseThrow(() -> new ErrorNegocio(CodigoError.NO_ENCONTRADO));
         String clave = "fotos/" + negocio + "/" + UUID.randomUUID() + "." + tipo[1];
-        try {
-            Path destino = ruta(clave);
-            Files.createDirectories(destino.getParent());
-            Path temporal = Files.createTempFile(destino.getParent(), ".subiendo-", ".tmp");
-            Files.write(temporal, bytes);
-            Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        almacen.guardar(clave, bytes);
         jdbc.sql("UPDATE producto SET foto_clave = :k, version_objeto = version_objeto + 1, actualizado_en = :t WHERE negocio_id = :n AND id = :id").param("k", clave)
                 .param("t", java.sql.Timestamp.from(reloj.instant())).param("n", negocio).param("id", producto).update();
         borrarArchivo(anterior);
@@ -111,15 +95,12 @@ public class ServicioFotos {
         if (clave.isEmpty() || !clave.startsWith("fotos/" + negocio + "/")) {
             throw new ErrorNegocio(CodigoError.NO_ENCONTRADO);
         }
-        try {
-            byte[] bytes = Files.readAllBytes(ruta(clave));
-            String[] tipo = detectar(bytes);
-            return new Foto(bytes, tipo == null ? "application/octet-stream" : tipo[0]);
-        } catch (NoSuchFileException e) {
+        byte[] bytes = almacen.leer(clave);
+        if (bytes == null) {
             throw new ErrorNegocio(CodigoError.NO_ENCONTRADO);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
+        String[] tipo = detectar(bytes);
+        return new Foto(bytes, tipo == null ? "application/octet-stream" : tipo[0]);
     }
 
     private void borrarArchivo(String clave) {
@@ -127,8 +108,8 @@ public class ServicioFotos {
             return;
         }
         try {
-            Files.deleteIfExists(ruta(clave));
-        } catch (IOException | IllegalArgumentException e) {
+            almacen.borrar(clave);
+        } catch (RuntimeException e) {
             // el archivo huérfano lo limpiará el mantenimiento; no se falla la operación por eso
         }
     }

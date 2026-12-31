@@ -1,4 +1,4 @@
-package ec.stockapp.plataforma.almacen;
+package ec.stockapp.kerneldatos.almacen;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

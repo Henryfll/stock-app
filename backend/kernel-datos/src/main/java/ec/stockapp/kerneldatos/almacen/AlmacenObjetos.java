@@ -1,4 +1,4 @@
-package ec.stockapp.plataforma.almacen;
+package ec.stockapp.kerneldatos.almacen;
 
 /**
  * Almacén de objetos de la plataforma (exportaciones). La implementación de producción es S3 (§9.3 de los requerimientos);

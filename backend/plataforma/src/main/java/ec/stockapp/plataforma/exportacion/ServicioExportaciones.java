@@ -6,7 +6,7 @@ import ec.stockapp.kernel.errores.ErrorNegocio;
 import ec.stockapp.kernel.seguridad.ContextoActual;
 import ec.stockapp.kernel.seguridad.ContextoUsuario;
 import ec.stockapp.kernel.seguridad.TipoCuenta;
-import ec.stockapp.plataforma.almacen.AlmacenObjetos;
+import ec.stockapp.kerneldatos.almacen.AlmacenObjetos;
 import ec.stockapp.plataforma.eventos.Emisor;
 import ec.stockapp.plataforma.integracion.ClienteExportacion;
 import java.io.ByteArrayInputStream;

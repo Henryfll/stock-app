@@ -1,0 +1,23 @@
+{
+  "title": "Stock App - servicios",
+  "uid": "stockapp-servicios",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "templating": {"list": [{"name": "job", "type": "query", "query": "label_values(up, job)", "multi": true, "includeAll": true, "datasource": "Prometheus"}]},
+  "panels": [
+    {"id": 1, "type": "timeseries", "title": "Peticiones por segundo", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}, "datasource": "Prometheus",
+     "targets": [{"expr": "sum by (job) (rate(http_server_requests_seconds_count{job=~\"$job\"}[5m]))", "legendFormat": "{{job}}"}]},
+    {"id": 2, "type": "timeseries", "title": "Latencia p95 (s)", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}, "datasource": "Prometheus",
+     "targets": [{"expr": "histogram_quantile(0.95, sum by (job, le) (rate(http_server_requests_seconds_bucket{job=~\"$job\"}[5m])))", "legendFormat": "{{job}}"}]},
+    {"id": 3, "type": "timeseries", "title": "Respuestas 5xx por segundo", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}, "datasource": "Prometheus",
+     "targets": [{"expr": "sum by (job) (rate(http_server_requests_seconds_count{job=~\"$job\",status=~\"5..\"}[5m]))", "legendFormat": "{{job}}"}]},
+    {"id": 4, "type": "timeseries", "title": "Bandeja de salida: pendientes y con error", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}, "datasource": "Prometheus",
+     "targets": [{"expr": "stockapp_bandeja_pendientes{job=~\"$job\"}", "legendFormat": "pendientes {{job}}"}, {"expr": "stockapp_bandeja_con_error{job=~\"$job\"}", "legendFormat": "con error {{job}}"}]},
+    {"id": 5, "type": "timeseries", "title": "Antigüedad del evento pendiente más viejo (s)", "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8}, "datasource": "Prometheus",
+     "targets": [{"expr": "stockapp_bandeja_antiguedad_seconds{job=~\"$job\"}", "legendFormat": "{{job}}"}]},
+    {"id": 6, "type": "timeseries", "title": "Conexiones a la base en uso", "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8}, "datasource": "Prometheus",
+     "targets": [{"expr": "hikaricp_connections_active{job=~\"$job\"}", "legendFormat": "activas {{job}}"}, {"expr": "hikaricp_connections_max{job=~\"$job\"}", "legendFormat": "máximo {{job}}"}]}
+  ]
+}

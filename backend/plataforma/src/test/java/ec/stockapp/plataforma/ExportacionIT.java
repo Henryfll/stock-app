@@ -6,7 +6,7 @@ import ec.stockapp.kernel.seguridad.ContextoUsuario;
 import ec.stockapp.kernel.seguridad.EmisorTokenInterno;
 import ec.stockapp.kernel.seguridad.EstadoNegocio;
 import ec.stockapp.kernel.seguridad.TipoCuenta;
-import ec.stockapp.plataforma.almacen.AlmacenObjetos;
+import ec.stockapp.kerneldatos.almacen.AlmacenObjetos;
 import ec.stockapp.plataforma.exportacion.ServicioExportaciones;
 import ec.stockapp.plataforma.soporte.BasePlataformaIT;
 import ec.stockapp.plataforma.soporte.ConfiguracionDePrueba;

@@ -1,0 +1,48 @@
+# Reglas de alerta para Prometheus (o Amazon Managed Prometheus). Los umbrales son un punto de partida: ajústalos con los datos de preproducción.
+groups:
+  - name: stockapp-disponibilidad
+    rules:
+      - alert: ServicioCaido
+        expr: up{job=~"stockapp-.*"} == 0
+        for: 2m
+        labels: {severidad: critica}
+        annotations: {resumen: "{{ $labels.job }} no responde a Prometheus hace 2 minutos"}
+      - alert: ErroresDelServidor
+        expr: sum by (job) (rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum by (job) (rate(http_server_requests_seconds_count[5m])) > 0.02
+        for: 5m
+        labels: {severidad: critica}
+        annotations: {resumen: "{{ $labels.job }}: más del 2 % de las respuestas son 5xx"}
+      - alert: LatenciaAlta
+        expr: histogram_quantile(0.95, sum by (job, le) (rate(http_server_requests_seconds_bucket[5m]))) > 0.5
+        for: 10m
+        labels: {severidad: aviso}
+        annotations: {resumen: "{{ $labels.job }}: p95 sobre 500 ms durante 10 minutos (el objetivo es 300 ms en ventas)"}
+  - name: stockapp-eventos
+    rules:
+      - alert: BandejaDeSalidaAcumulada
+        expr: stockapp_bandeja_pendientes > 500
+        for: 10m
+        labels: {severidad: aviso}
+        annotations: {resumen: "{{ $labels.job }}: más de 500 eventos esperando salir"}
+      - alert: BandejaDeSalidaAtascada
+        expr: stockapp_bandeja_antiguedad_seconds > 600
+        for: 5m
+        labels: {severidad: critica}
+        annotations: {resumen: "{{ $labels.job }}: el evento pendiente más viejo lleva más de 10 minutos (el relevo o el destino fallan)"}
+      - alert: EventosConError
+        expr: stockapp_bandeja_con_error > 0
+        for: 15m
+        labels: {severidad: aviso}
+        annotations: {resumen: "{{ $labels.job }}: hay eventos que fallaron al entregarse; revisar la bandeja"}
+  - name: stockapp-recursos
+    rules:
+      - alert: PoolDeConexionesSaturado
+        expr: hikaricp_connections_active / hikaricp_connections_max > 0.9
+        for: 5m
+        labels: {severidad: aviso}
+        annotations: {resumen: "{{ $labels.job }}: más del 90 % de las conexiones a la base en uso"}
+      - alert: MemoriaDeLaJvmAlta
+        expr: sum by (job) (jvm_memory_used_bytes{area="heap"}) / sum by (job) (jvm_memory_max_bytes{area="heap"}) > 0.9
+        for: 10m
+        labels: {severidad: aviso}
+        annotations: {resumen: "{{ $labels.job }}: heap sobre el 90 %"}

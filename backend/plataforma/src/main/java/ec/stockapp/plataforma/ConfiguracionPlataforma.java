@@ -2,8 +2,8 @@ package ec.stockapp.plataforma;
 
 import ec.stockapp.kernel.seguridad.ClavesToken;
 import ec.stockapp.kernel.seguridad.EmisorTokenServicio;
-import ec.stockapp.plataforma.almacen.AlmacenLocal;
-import ec.stockapp.plataforma.almacen.AlmacenObjetos;
+import ec.stockapp.kerneldatos.almacen.AlmacenLocal;
+import ec.stockapp.kerneldatos.almacen.AlmacenObjetos;
 import ec.stockapp.plataforma.integracion.ClienteExportacion;
 import ec.stockapp.plataforma.integracion.ClienteExportacionHttp;
 import ec.stockapp.plataforma.integracion.ClienteIdentidad;
@@ -68,8 +68,10 @@ class ConfiguracionPlataforma {
     /** Sistema de archivos hasta que haya credenciales de S3 (§9.3): la interfaz es la misma. */
     @Bean
     @ConditionalOnMissingBean
-    AlmacenObjetos almacenObjetos(@Value("${stockapp.exportaciones.directorio}") String directorio) {
-        return new AlmacenLocal(java.nio.file.Path.of(directorio));
+    AlmacenObjetos almacenObjetos(@Value("${stockapp.exportaciones.directorio}") String directorio, @Value("${stockapp.almacen.s3.bucket:}") String bucket,
+            @Value("${stockapp.almacen.s3.region:us-east-1}") String region, @Value("${stockapp.almacen.s3.endpoint:}") String endpoint,
+            @Value("${stockapp.almacen.s3.access-key:}") String accessKey, @Value("${stockapp.almacen.s3.secret-key:}") String secretKey) {
+        return ec.stockapp.kerneldatos.almacen.Almacenes.crear(bucket, region, endpoint, accessKey, secretKey, "exportaciones", directorio);
     }
 
     /** Un solo hilo: las exportaciones son pesadas y raras; pedir otra mientras corre una devuelve la misma. */
