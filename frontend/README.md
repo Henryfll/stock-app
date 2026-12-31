@@ -15,9 +15,9 @@ npx ng build pwa     # producción, con service worker y presupuesto de tamaño
 
 Hecho: núcleo (dinero y cantidades con `decimal.js`, errores del API por código, interceptores de credenciales / anti-CSRF / versión / correlación, sesión con señales, directiva `*puede`, guardas), acceso (ingreso, primer ingreso con contraseña y términos, recuperación y restablecer, negocio bloqueado), estructura con navegación inferior/lateral, manifiesto e íconos, service worker solo de la cáscara (`/api` nunca se guarda en caché).
 
-Hecho también: venta (buscar, escanear, descuentos, cobro idempotente), lista y formulario de productos, stock del local.
+Hecho también: venta (buscar, escanear, descuentos, cobro idempotente), lista y formulario de productos, stock del local, entradas y bajas de inventario.
 
-Sin hacer todavía (FE-xx del documento de requerimientos): historial de ventas, entradas y bajas, categorías, presentaciones y fotos de productos, clientes, equipo, configuración, escaneo, fotos, borradores, panel con cifras, recorrido guiado, selector de local, ESLint, Playwright y axe, Lighthouse en integración continua, CSP y cabeceras de seguridad del despliegue.
+Sin hacer todavía (FE-xx del documento de requerimientos): historial de ventas, transferencias, conteos, categorías, presentaciones y fotos de productos, clientes, equipo, configuración, escaneo, fotos, borradores, panel con cifras, recorrido guiado, selector de local, ESLint, Playwright y axe, Lighthouse en integración continua, CSP y cabeceras de seguridad del despliegue.
 
 ## Notas
 

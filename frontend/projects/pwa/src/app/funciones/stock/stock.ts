@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { PuedeDirective } from '../../nucleo/puede.directive';
 import { Api } from '@stockapp/api-client/inventario-negocio/api';
 import { inventarioStockDelLocal } from '@stockapp/api-client/inventario-negocio/functions';
 import { StockLocal } from '@stockapp/api-client/inventario-negocio/models/stock-local';
@@ -14,10 +16,16 @@ const TAMANO = 30;
 @Component({
   selector: 'app-stock',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButton],
+  imports: [FormsModule, MatButton, RouterLink, PuedeDirective],
   template: `
     <main class="pagina">
       <h1>Stock</h1>
+      <p class="acciones">
+        <a *puede="'REGISTRAR_ENTRADAS'" mat-stroked-button routerLink="/entradas"
+          >Registrar entrada</a
+        >
+        <a *puede="'DAR_DE_BAJA'" mat-stroked-button routerLink="/bajas">Dar de baja</a>
+      </p>
       @if (locales.locales().length > 1) {
         <label for="local">Local</label>
         <select

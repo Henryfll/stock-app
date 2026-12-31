@@ -71,6 +71,20 @@ export const routes: Routes = [
         title: 'Stock',
       },
       {
+        path: 'entradas',
+        canActivate: [exigirPermiso('REGISTRAR_ENTRADAS')],
+        data: { tipo: 'entrada' },
+        loadComponent: () => import('./funciones/inventario/movimiento').then((m) => m.Movimiento),
+        title: 'Registrar entrada',
+      },
+      {
+        path: 'bajas',
+        canActivate: [exigirPermiso('DAR_DE_BAJA')],
+        data: { tipo: 'baja' },
+        loadComponent: () => import('./funciones/inventario/movimiento').then((m) => m.Movimiento),
+        title: 'Dar de baja',
+      },
+      {
         path: 'vender',
         canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
         loadComponent: () => import('./funciones/venta/venta').then((m) => m.Venta),
