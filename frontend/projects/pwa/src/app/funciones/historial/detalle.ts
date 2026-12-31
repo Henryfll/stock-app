@@ -66,6 +66,12 @@ import { horaLocal } from './fechas';
             <dt>Total</dt>
             <dd>{{ dinero(v.total) }}</dd>
           </div>
+          @if (v.devuelto) {
+            <div>
+              <dt>Devuelto</dt>
+              <dd>−{{ dinero(v.devuelto) }}</dd>
+            </div>
+          }
           @if (puedeVerCostos()) {
             <div>
               <dt>Utilidad</dt>
@@ -75,6 +81,12 @@ import { horaLocal } from './fechas';
         </dl>
 
         @if (!v.anulada) {
+          <a
+            *puede="'REGISTRAR_DEVOLUCIONES'"
+            mat-stroked-button
+            [routerLink]="['/ventas', v.id, 'devolver']"
+            >Registrar devolución</a
+          >
           <ng-container *puede="'ANULAR_VENTAS'">
             @if (!anulando()) {
               <button mat-stroked-button type="button" (click)="anulando.set(true)">

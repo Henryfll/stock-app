@@ -24,6 +24,7 @@ import { Sesion } from '../../nucleo/sesion';
       <a *puede="'VER_STOCK'" routerLink="/stock" routerLinkActive="activa">Stock</a>
       <a *puede="'REGISTRAR_VENTAS'" routerLink="/vender" routerLinkActive="activa">Vender</a>
       <a *puede="'REGISTRAR_VENTAS'" routerLink="/ventas" routerLinkActive="activa">Ventas</a>
+      <a *puede="'GESTIONAR_CLIENTES'" routerLink="/clientes" routerLinkActive="activa">Clientes</a>
     </nav>
     <div class="contenido"><router-outlet /></div>
   `,

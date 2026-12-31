@@ -91,6 +91,33 @@ export const routes: Routes = [
         title: 'Ventas',
       },
       {
+        path: 'ventas/:id/devolver',
+        canActivate: [exigirPermiso('REGISTRAR_DEVOLUCIONES')],
+        loadComponent: () =>
+          import('./funciones/historial/devolucion').then((m) => m.DevolucionCliente),
+        title: 'Devolución',
+      },
+      {
+        path: 'clientes',
+        canActivate: [exigirPermiso('GESTIONAR_CLIENTES')],
+        loadComponent: () => import('./funciones/clientes/lista').then((m) => m.Clientes),
+        title: 'Clientes',
+      },
+      {
+        path: 'clientes/nuevo',
+        canActivate: [exigirPermiso('GESTIONAR_CLIENTES')],
+        loadComponent: () =>
+          import('./funciones/clientes/formulario').then((m) => m.ClienteFormulario),
+        title: 'Nuevo cliente',
+      },
+      {
+        path: 'clientes/:id',
+        canActivate: [exigirPermiso('GESTIONAR_CLIENTES')],
+        loadComponent: () =>
+          import('./funciones/clientes/formulario').then((m) => m.ClienteFormulario),
+        title: 'Cliente',
+      },
+      {
         path: 'ventas/:id',
         canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
         loadComponent: () => import('./funciones/historial/detalle').then((m) => m.VentaDetalle),
