@@ -1,0 +1,877 @@
+{
+  "components" : {
+    "schemas" : {
+      "CambiarClave" : {
+        "properties" : {
+          "claveActual" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "claveNueva" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "claveActual", "claveNueva" ],
+        "type" : "object"
+      },
+      "CambioCorreo" : {
+        "properties" : {
+          "correo" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "correo" ],
+        "type" : "object"
+      },
+      "CambioEmpleado" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "locales" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "rolId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CambioRol" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "permisos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "type" : "object"
+      },
+      "EmpleadoCreado" : {
+        "properties" : {
+          "claveTemporal" : {
+            "type" : "string"
+          },
+          "cuentaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "membresiaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Ingreso" : {
+        "properties" : {
+          "correo" : {
+            "type" : "string"
+          },
+          "dispositivo" : {
+            "type" : "string"
+          },
+          "ip" : {
+            "type" : "string"
+          },
+          "ocurridoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "resultado" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MiembroEquipo" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "cuentaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "esDueno" : {
+            "type" : "boolean"
+          },
+          "locales" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "membresiaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "rol" : {
+            "type" : "string"
+          },
+          "rolId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "telefono" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NuevoEmpleado" : {
+        "properties" : {
+          "correo" : {
+            "format" : "email",
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "locales" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "nombre" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "rolId" : {
+            "exclusiveMinimum" : 0,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "telefono" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "correo", "locales", "nombre" ],
+        "type" : "object"
+      },
+      "NuevoRol" : {
+        "properties" : {
+          "nombre" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "permisos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "nombre", "permisos" ],
+        "type" : "object"
+      },
+      "Problema" : {
+        "properties" : {
+          "code" : {
+            "description" : "Código estable de la regla de negocio",
+            "type" : "string"
+          },
+          "detail" : {
+            "description" : "Mensaje para mostrar al usuario",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "Detalle por campo en errores de validación",
+            "items" : {
+              "properties" : {
+                "campo" : {
+                  "type" : "string"
+                },
+                "mensaje" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : { },
+          "title" : {
+            "description" : "Nombre del código de error",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "QuitarDueno" : {
+        "properties" : {
+          "rolNuevoId" : {
+            "exclusiveMinimum" : 0,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "RolVista" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "esDueno" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "permisos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        },
+        "type" : "object"
+      },
+      "SesionActiva" : {
+        "properties" : {
+          "actual" : {
+            "type" : "boolean"
+          },
+          "creadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "dispositivo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ip" : {
+            "type" : "string"
+          },
+          "ultimoUso" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Contrato de la API detrás del gateway. La autenticación es una cookie de sesión que pone el gateway al iniciar sesión; el servicio recibe el contexto del usuario por un token interno firmado, así que los clientes nunca lo envían. Los errores usan el cuerpo `Problema`.",
+    "title" : "Stock App - identidad-acceso",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/cuenta/clave" : {
+      "post" : {
+        "operationId" : "cuentaCambiarClave",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambiarClave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/api/v1/cuenta/recorrido-visto" : {
+      "post" : {
+        "operationId" : "cuentaRecorridoVisto",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/api/v1/cuenta/sesiones" : {
+      "get" : {
+        "operationId" : "cuentaListar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SesionActiva"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/api/v1/cuenta/sesiones/cerrar-otras" : {
+      "post" : {
+        "operationId" : "cuentaCerrarOtras",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/api/v1/cuenta/sesiones/{id}" : {
+      "delete" : {
+        "operationId" : "cuentaCerrar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/api/v1/cuenta/terminos" : {
+      "post" : {
+        "operationId" : "cuentaAceptarTerminos",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/api/v1/duenos/{membresiaId}" : {
+      "post" : {
+        "operationId" : "equipoNombrarDueno",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membresiaId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/duenos/{membresiaId}/quitar" : {
+      "post" : {
+        "operationId" : "equipoQuitarDueno",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membresiaId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuitarDueno"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/equipo" : {
+      "get" : {
+        "operationId" : "equipoListar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MiembroEquipo"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      },
+      "post" : {
+        "operationId" : "equipoCrear",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevoEmpleado"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmpleadoCreado"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/equipo/{membresiaId}" : {
+      "patch" : {
+        "operationId" : "equipoActualizar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membresiaId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioEmpleado"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/equipo/{membresiaId}/correo" : {
+      "post" : {
+        "operationId" : "equipoCambiarCorreo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membresiaId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioCorreo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/equipo/{membresiaId}/restablecer-clave" : {
+      "post" : {
+        "operationId" : "equipoRestablecerClave",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "membresiaId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/ingresos" : {
+      "get" : {
+        "operationId" : "equipoIngresos",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limite",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "desde",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Ingreso"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/roles" : {
+      "get" : {
+        "operationId" : "equipoRoles",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RolVista"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      },
+      "post" : {
+        "operationId" : "equipoCrearRol",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevoRol"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "format" : "int64",
+                    "type" : "integer"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    },
+    "/api/v1/roles/{id}" : {
+      "patch" : {
+        "operationId" : "equipoActualizarRol",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioRol"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "equipo" ]
+      }
+    }
+  }
+}

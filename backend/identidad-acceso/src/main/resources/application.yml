@@ -56,3 +56,10 @@ stockapp:
     # 32 bytes en Base64 (java ec.stockapp.kernel.seguridad.GenerarClaves --cifrado); del gestor de secretos en producción
     clave-cifrado: ${TOTP_CLAVE_CIFRADO:}
     emisor: StockApp
+
+# Contrato OpenAPI: apagado salvo en la prueba de contrato. Un documento para la PWA (/api) y otro para el panel (/admin/api); lo interno nunca se publica.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

@@ -1,0 +1,4396 @@
+{
+  "components" : {
+    "schemas" : {
+      "AnularVenta" : {
+        "properties" : {
+          "motivo" : {
+            "type" : "string"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AprobarConteo" : {
+        "properties" : {
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Baja" : {
+        "properties" : {
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaSalida"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Carga" : {
+        "properties" : {
+          "archivo" : {
+            "type" : "string"
+          },
+          "categoriasNuevas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "confirmadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "creadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "type" : "string"
+          },
+          "filas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "filasConError" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productosExistentes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "productosNuevos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resultado" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FilaResultado"
+            },
+            "type" : "array"
+          },
+          "stockPorCargar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "yaCargados" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Categoria" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Cliente" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "devoluciones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Devolucion"
+            },
+            "type" : "array"
+          },
+          "direccion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "identificacion" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "telefono" : {
+            "type" : "string"
+          },
+          "tipoIdentificacion" : {
+            "type" : "string"
+          },
+          "ventas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenVenta"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "Codigo" : {
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "principal" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "CodigoNuevo" : {
+        "properties" : {
+          "codigo" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "principal" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "codigo" ],
+        "type" : "object"
+      },
+      "CompletarCosto" : {
+        "properties" : {
+          "costoUnitario" : {
+            "type" : "number"
+          },
+          "movimientoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Conteo" : {
+        "properties" : {
+          "documentoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "estado" : {
+            "type" : "string"
+          },
+          "horaCorte" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DetalleConteo"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nota" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConteoNuevo" : {
+        "properties" : {
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nota" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Datos" : {
+        "properties" : {
+          "categoriaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "codigosAdicionales" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "controlaLotes" : {
+            "type" : "boolean"
+          },
+          "costo" : {
+            "type" : "number"
+          },
+          "fotoClave" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "precioSinIva" : {
+            "type" : "number"
+          },
+          "stockMinimo" : {
+            "type" : "number"
+          },
+          "tarifaIvaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unidadId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "DatosCliente" : {
+        "properties" : {
+          "correo" : {
+            "type" : "string"
+          },
+          "direccion" : {
+            "type" : "string"
+          },
+          "identificacion" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "telefono" : {
+            "type" : "string"
+          },
+          "tipoIdentificacion" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DatosPresentacion" : {
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "equivalencia" : {
+            "type" : "number"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "paraCompra" : {
+            "type" : "boolean"
+          },
+          "paraVenta" : {
+            "type" : "boolean"
+          },
+          "precioSinIva" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "DetalleConteo" : {
+        "properties" : {
+          "contado" : {
+            "type" : "number"
+          },
+          "diferencia" : {
+            "type" : "number"
+          },
+          "esperado" : {
+            "type" : "number"
+          },
+          "lote" : {
+            "type" : "string"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "producto" : {
+            "type" : "string"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Devolucion" : {
+        "properties" : {
+          "documento" : {
+            "$ref" : "#/components/schemas/Documento"
+          },
+          "fecha" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaDevolucion"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "proveedor" : {
+            "type" : "string"
+          },
+          "regresaAlStock" : {
+            "type" : "boolean"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "totalDevuelto" : {
+            "type" : "number"
+          },
+          "ventaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "DevolucionCliente" : {
+        "properties" : {
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaDevuelta"
+            },
+            "type" : "array"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "regresaAlStock" : {
+            "type" : "boolean"
+          },
+          "ventaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "DevolucionProveedor" : {
+        "properties" : {
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaProveedor"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "proveedor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Documento" : {
+        "properties" : {
+          "creadoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "localDestinoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "movimientos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Movimiento"
+            },
+            "type" : "array"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "proveedor" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Duplicado" : {
+        "properties" : {
+          "nombre" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "nombre" ],
+        "type" : "object"
+      },
+      "Entrada" : {
+        "properties" : {
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaEntrada"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "proveedor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FilaResultado" : {
+        "properties" : {
+          "avisos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "errores" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fila" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "producto" : {
+            "type" : "string"
+          },
+          "stock" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemResuelto" : {
+        "properties" : {
+          "cantidadBase" : {
+            "type" : "number"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "controlaLotes" : {
+            "type" : "boolean"
+          },
+          "costo" : {
+            "type" : "number"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "precioFinal" : {
+            "type" : "number"
+          },
+          "precioSinIva" : {
+            "type" : "number"
+          },
+          "presentacion" : {
+            "type" : "string"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tarifaIvaPorcentaje" : {
+            "type" : "number"
+          },
+          "unidad" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaConteo" : {
+        "properties" : {
+          "cantidad" : {
+            "type" : "number"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sumar" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaDeVenta" : {
+        "properties" : {
+          "base" : {
+            "type" : "number"
+          },
+          "cantidad" : {
+            "type" : "number"
+          },
+          "cantidadBase" : {
+            "type" : "number"
+          },
+          "costo" : {
+            "type" : "number"
+          },
+          "descuento" : {
+            "type" : "number"
+          },
+          "descuentoTipo" : {
+            "type" : "string"
+          },
+          "descuentoValor" : {
+            "type" : "number"
+          },
+          "devuelta" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "iva" : {
+            "type" : "number"
+          },
+          "precioSinIva" : {
+            "type" : "number"
+          },
+          "presentacion" : {
+            "type" : "string"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "producto" : {
+            "type" : "string"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tarifaPorcentaje" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "utilidad" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaDevolucion" : {
+        "properties" : {
+          "base" : {
+            "type" : "number"
+          },
+          "cantidad" : {
+            "type" : "number"
+          },
+          "iva" : {
+            "type" : "number"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "ventaLineaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaDevuelta" : {
+        "properties" : {
+          "cantidad" : {
+            "type" : "number"
+          },
+          "ventaLineaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaEntrada" : {
+        "properties" : {
+          "caducidad" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "cantidad" : {
+            "type" : "number"
+          },
+          "costo" : {
+            "type" : "number"
+          },
+          "lote" : {
+            "type" : "string"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaProveedor" : {
+        "properties" : {
+          "cantidad" : {
+            "type" : "number"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaSalida" : {
+        "properties" : {
+          "cantidad" : {
+            "type" : "number"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LineaVenta" : {
+        "properties" : {
+          "cantidad" : {
+            "type" : "number"
+          },
+          "descuento" : {
+            "type" : "number"
+          },
+          "descuentoTipo" : {
+            "type" : "string"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "presentacionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Local" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "codigoSri" : {
+            "type" : "string"
+          },
+          "direccion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "telefono" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LocalDateRango" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LocalDatos" : {
+        "properties" : {
+          "codigoSri" : {
+            "type" : "string"
+          },
+          "direccion" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "telefono" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "nombre" ],
+        "type" : "object"
+      },
+      "MinimoPeticion" : {
+        "properties" : {
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "minimo" : {
+            "type" : "number"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Movimiento" : {
+        "properties" : {
+          "cantidad" : {
+            "type" : "number"
+          },
+          "fecha" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "parejaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "saldo" : {
+            "type" : "number"
+          },
+          "sinCosto" : {
+            "type" : "boolean"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "usuarioId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "NombreDatos" : {
+        "properties" : {
+          "nombre" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "nombre" ],
+        "type" : "object"
+      },
+      "NuevaVenta" : {
+        "properties" : {
+          "clienteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "confirmaPrecioBajoCosto" : {
+            "type" : "boolean"
+          },
+          "formaPagoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaVenta"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PaginaCliente" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Cliente"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaginaKardex" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Movimiento"
+            },
+            "type" : "array"
+          },
+          "siguiente" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaginaProducto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Producto"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaginaStockLocal" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StockLocal"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PaginaVentas" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenVenta"
+            },
+            "type" : "array"
+          },
+          "siguiente" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Panel" : {
+        "properties" : {
+          "anuladas" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "anulado" : {
+            "type" : "number"
+          },
+          "devuelto" : {
+            "type" : "number"
+          },
+          "iva" : {
+            "type" : "number"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "neto" : {
+            "type" : "number"
+          },
+          "productosBajoMinimo" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "rango" : {
+            "$ref" : "#/components/schemas/LocalDateRango"
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "utilidad" : {
+            "type" : "number"
+          },
+          "valorInventario" : {
+            "type" : "number"
+          },
+          "vendido" : {
+            "type" : "number"
+          },
+          "ventas" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Presentacion" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "codigoPrincipal" : {
+            "type" : "string"
+          },
+          "equivalencia" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "paraCompra" : {
+            "type" : "boolean"
+          },
+          "paraVenta" : {
+            "type" : "boolean"
+          },
+          "precioFinal" : {
+            "type" : "number"
+          },
+          "precioPropio" : {
+            "type" : "boolean"
+          },
+          "precioSinIva" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "Problema" : {
+        "properties" : {
+          "code" : {
+            "description" : "Código estable de la regla de negocio",
+            "type" : "string"
+          },
+          "detail" : {
+            "description" : "Mensaje para mostrar al usuario",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "Detalle por campo en errores de validación",
+            "items" : {
+              "properties" : {
+                "campo" : {
+                  "type" : "string"
+                },
+                "mensaje" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : { },
+          "title" : {
+            "description" : "Nombre del código de error",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Producto" : {
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "categoriaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "codigoPrincipal" : {
+            "type" : "string"
+          },
+          "codigos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Codigo"
+            },
+            "type" : "array"
+          },
+          "controlaLotes" : {
+            "type" : "boolean"
+          },
+          "costo" : {
+            "type" : "number"
+          },
+          "fotoClave" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "precioFinal" : {
+            "type" : "number"
+          },
+          "precioSinIva" : {
+            "type" : "number"
+          },
+          "presentaciones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Presentacion"
+            },
+            "type" : "array"
+          },
+          "stockMinimo" : {
+            "type" : "number"
+          },
+          "tarifaIvaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tarifaIvaPorcentaje" : {
+            "type" : "number"
+          },
+          "unidad" : {
+            "type" : "string"
+          },
+          "unidadId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ResumenVenta" : {
+        "properties" : {
+          "anulada" : {
+            "type" : "boolean"
+          },
+          "cliente" : {
+            "type" : "string"
+          },
+          "devuelto" : {
+            "type" : "number"
+          },
+          "fecha" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "formaPago" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "numero" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "vendedorId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SaldoLote" : {
+        "properties" : {
+          "caducidad" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "cantidad" : {
+            "type" : "number"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lote" : {
+            "type" : "string"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "vencido" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "StockLocal" : {
+        "properties" : {
+          "bajoMinimo" : {
+            "type" : "boolean"
+          },
+          "cantidad" : {
+            "type" : "number"
+          },
+          "minimo" : {
+            "type" : "number"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unidad" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StockProducto" : {
+        "properties" : {
+          "cantidadTotal" : {
+            "type" : "number"
+          },
+          "costoPromedio" : {
+            "type" : "number"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "saldos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SaldoLote"
+            },
+            "type" : "array"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "Tarifa" : {
+        "properties" : {
+          "clase" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "porcentaje" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "Transferencia" : {
+        "properties" : {
+          "destinoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaSalida"
+            },
+            "type" : "array"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "origenId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Unidad" : {
+        "properties" : {
+          "abreviatura" : {
+            "type" : "string"
+          },
+          "activa" : {
+            "type" : "boolean"
+          },
+          "esComun" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UnidadDatos" : {
+        "properties" : {
+          "abreviatura" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "nombre" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "abreviatura", "nombre" ],
+        "type" : "object"
+      },
+      "Vencimiento" : {
+        "properties" : {
+          "caducidad" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "cantidad" : {
+            "type" : "number"
+          },
+          "diasRestantes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lote" : {
+            "type" : "string"
+          },
+          "loteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "producto" : {
+            "type" : "string"
+          },
+          "productoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "vencido" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Venta" : {
+        "properties" : {
+          "anulada" : {
+            "type" : "boolean"
+          },
+          "anuladaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "aviso" : {
+            "type" : "string"
+          },
+          "cliente" : {
+            "type" : "string"
+          },
+          "clienteId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "costo" : {
+            "type" : "number"
+          },
+          "descuento" : {
+            "type" : "number"
+          },
+          "devuelto" : {
+            "type" : "number"
+          },
+          "fecha" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "formaPago" : {
+            "type" : "string"
+          },
+          "formaPagoId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "iva" : {
+            "type" : "number"
+          },
+          "lineas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineaDeVenta"
+            },
+            "type" : "array"
+          },
+          "localId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivoAnulacion" : {
+            "type" : "string"
+          },
+          "numero" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "operacionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "subtotal" : {
+            "type" : "number"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "utilidad" : {
+            "type" : "number"
+          },
+          "vendedorId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Contrato de la API detrás del gateway. La autenticación es una cookie de sesión que pone el gateway al iniciar sesión; el servicio recibe el contexto del usuario por un token interno firmado, así que los clientes nunca lo envían. Los errores usan el cuerpo `Problema`.",
+    "title" : "Stock App - inventario-ventas",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/bajas" : {
+      "post" : {
+        "operationId" : "inventarioBaja",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Baja"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Documento"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/cargas" : {
+      "get" : {
+        "operationId" : "cargaListar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Carga"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "carga" ]
+      },
+      "post" : {
+        "operationId" : "cargaValidar",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivo" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "archivo" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Carga"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "carga" ]
+      }
+    },
+    "/api/v1/cargas/plantilla" : {
+      "get" : {
+        "operationId" : "cargaPlantilla",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "carga" ]
+      }
+    },
+    "/api/v1/cargas/{id}" : {
+      "get" : {
+        "operationId" : "cargaVer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Carga"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "carga" ]
+      }
+    },
+    "/api/v1/cargas/{id}/confirmar" : {
+      "post" : {
+        "operationId" : "cargaConfirmar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Carga"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "carga" ]
+      }
+    },
+    "/api/v1/categorias" : {
+      "get" : {
+        "operationId" : "catalogoCategorias",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "soloActivas",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Categoria"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      },
+      "post" : {
+        "operationId" : "catalogoCrearCategoria",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NombreDatos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Categoria"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/categorias/{id}" : {
+      "put" : {
+        "operationId" : "catalogoRenombrarCategoria",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NombreDatos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Categoria"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/categorias/{id}/activar" : {
+      "post" : {
+        "operationId" : "catalogoActivarCategoria",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Categoria"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/categorias/{id}/desactivar" : {
+      "post" : {
+        "operationId" : "catalogoDesactivarCategoria",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Categoria"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/clientes" : {
+      "get" : {
+        "operationId" : "ventasClientes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "soloActivos",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaCliente"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      },
+      "post" : {
+        "operationId" : "ventasCrearCliente",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatosCliente"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cliente"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/clientes/{id}" : {
+      "get" : {
+        "operationId" : "ventasCliente",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cliente"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      },
+      "put" : {
+        "operationId" : "ventasEditarCliente",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatosCliente"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cliente"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/clientes/{id}/activar" : {
+      "post" : {
+        "operationId" : "ventasActivarCliente",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cliente"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/clientes/{id}/desactivar" : {
+      "post" : {
+        "operationId" : "ventasDesactivarCliente",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cliente"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/codigos/{codigo}" : {
+      "get" : {
+        "operationId" : "productosResolver",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "codigo",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItemResuelto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/codigos/{id}/principal" : {
+      "post" : {
+        "operationId" : "productosHacerPrincipal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/configuracion/aviso-caducidad" : {
+      "get" : {
+        "operationId" : "inventarioAvisoCaducidad",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "format" : "int32",
+                    "type" : "integer"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      },
+      "put" : {
+        "operationId" : "inventarioDefinirAvisoCaducidad",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "additionalProperties" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "format" : "int32",
+                    "type" : "integer"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/conteos" : {
+      "post" : {
+        "operationId" : "inventarioIniciarConteo",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConteoNuevo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conteo"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/conteos/{id}" : {
+      "get" : {
+        "operationId" : "inventarioVerConteo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conteo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/conteos/{id}/aprobar" : {
+      "post" : {
+        "operationId" : "inventarioAprobarConteo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AprobarConteo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Documento"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/conteos/{id}/cancelar" : {
+      "post" : {
+        "operationId" : "inventarioCancelarConteo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conteo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/conteos/{id}/enviar" : {
+      "post" : {
+        "operationId" : "inventarioEnviarConteo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conteo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/conteos/{id}/lineas" : {
+      "put" : {
+        "operationId" : "inventarioContar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineaConteo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Conteo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/costos/completar" : {
+      "post" : {
+        "operationId" : "inventarioCompletarCosto",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompletarCosto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Documento"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/devoluciones/clientes" : {
+      "post" : {
+        "operationId" : "ventasDeCliente",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DevolucionCliente"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Devolucion"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/devoluciones/proveedores" : {
+      "post" : {
+        "operationId" : "ventasAProveedor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DevolucionProveedor"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Devolucion"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/entradas" : {
+      "post" : {
+        "operationId" : "inventarioEntrada",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Documento"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/kardex" : {
+      "get" : {
+        "operationId" : "inventarioKardex",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "productoId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "localId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "loteId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sinCosto",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "desde",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hasta",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limite",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaKardex"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/locales" : {
+      "get" : {
+        "operationId" : "catalogoLocales",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "soloActivos",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Local"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      },
+      "post" : {
+        "operationId" : "catalogoCrearLocal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LocalDatos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Local"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/locales/{id}" : {
+      "put" : {
+        "operationId" : "catalogoEditarLocal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LocalDatos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Local"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/locales/{id}/desactivar" : {
+      "post" : {
+        "operationId" : "catalogoDesactivarLocal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Local"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/locales/{id}/reactivar" : {
+      "post" : {
+        "operationId" : "catalogoReactivarLocal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Local"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/lotes/vencimientos" : {
+      "get" : {
+        "operationId" : "inventarioVencimientos",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "localId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "dias",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Vencimiento"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/panel" : {
+      "get" : {
+        "operationId" : "ventasPanel",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "localId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "desde",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hasta",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Panel"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/presentaciones/{id}" : {
+      "put" : {
+        "operationId" : "productosEditarPresentacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatosPresentacion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/presentaciones/{id}/activar" : {
+      "post" : {
+        "operationId" : "productosActivarPresentacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/presentaciones/{id}/desactivar" : {
+      "post" : {
+        "operationId" : "productosDesactivarPresentacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/productos" : {
+      "get" : {
+        "operationId" : "productosBuscar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "categoriaId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaProducto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      },
+      "post" : {
+        "operationId" : "productosCrear",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Datos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/productos/{id}" : {
+      "delete" : {
+        "operationId" : "productosEliminar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      },
+      "get" : {
+        "operationId" : "productosObtener",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      },
+      "put" : {
+        "operationId" : "productosEditar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Datos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/productos/{id}/codigos" : {
+      "post" : {
+        "operationId" : "productosAgregarCodigo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CodigoNuevo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/productos/{id}/duplicar" : {
+      "post" : {
+        "operationId" : "productosDuplicar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Duplicado"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/productos/{id}/foto" : {
+      "delete" : {
+        "operationId" : "fotosQuitar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "fotos" ]
+      },
+      "get" : {
+        "operationId" : "fotosVer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "fotos" ]
+      },
+      "put" : {
+        "operationId" : "fotosSubir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivo" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "archivo" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "fotos" ]
+      }
+    },
+    "/api/v1/productos/{id}/presentaciones" : {
+      "post" : {
+        "operationId" : "productosAgregarPresentacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DatosPresentacion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Producto"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/stock" : {
+      "get" : {
+        "operationId" : "inventarioStockDelLocal",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "localId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "soloReponer",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaStockLocal"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/stock-minimo" : {
+      "put" : {
+        "operationId" : "inventarioMinimo",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MinimoPeticion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/stock/productos/{id}" : {
+      "get" : {
+        "operationId" : "inventarioStockDeProducto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockProducto"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/tarifas-iva" : {
+      "get" : {
+        "operationId" : "productosTarifas",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Tarifa"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "productos" ]
+      }
+    },
+    "/api/v1/transferencias" : {
+      "post" : {
+        "operationId" : "inventarioTransferencia",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Transferencia"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Documento"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "inventario" ]
+      }
+    },
+    "/api/v1/unidades" : {
+      "get" : {
+        "operationId" : "catalogoUnidades",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "soloActivas",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Unidad"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      },
+      "post" : {
+        "operationId" : "catalogoCrearUnidad",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnidadDatos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Unidad"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/unidades/{id}/activar" : {
+      "post" : {
+        "operationId" : "catalogoActivarUnidad",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Unidad"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/unidades/{id}/desactivar" : {
+      "post" : {
+        "operationId" : "catalogoDesactivarUnidad",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Unidad"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "catalogo" ]
+      }
+    },
+    "/api/v1/ventas" : {
+      "get" : {
+        "operationId" : "ventasListar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "localId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "desde",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hasta",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "vendedorId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "productoId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "clienteId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "numero",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "anuladas",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limite",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaVentas"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      },
+      "post" : {
+        "operationId" : "ventasRegistrar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevaVenta"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Venta"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/ventas/{id}" : {
+      "get" : {
+        "operationId" : "ventasVer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Venta"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    },
+    "/api/v1/ventas/{id}/anular" : {
+      "post" : {
+        "operationId" : "ventasAnular",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnularVenta"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Venta"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "ventas" ]
+      }
+    }
+  }
+}

@@ -64,3 +64,10 @@ stockapp:
     remitente: ${CORREO_REMITENTE:no-responder@stockapp.ec}
     maximo-intentos: 5
     intervalo-ms: 5000
+
+# Contrato OpenAPI: apagado salvo en la prueba de contrato. Un documento para la PWA (/api) y otro para el panel (/admin/api); lo interno nunca se publica.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

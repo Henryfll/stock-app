@@ -81,6 +81,23 @@ class GatewayIT {
 
     // ---------- Ingreso ----------
 
+    /** El contrato de autenticación está escrito a mano: cada ruta suya debe existir de verdad en el gateway (y con ese método). */
+    @Test
+    void elContratoDeAutenticacionDescribeRutasQueExisten() throws Exception {
+        var spec = new tools.jackson.databind.json.JsonMapper().readTree(java.nio.file.Path.of("..", "contratos", "openapi", "gateway-auth.json").toFile());
+        spec.get("paths").properties().forEach(e -> {
+            String ruta = e.getKey();
+            if (ruta.startsWith("/admin/")) {
+                return; // solo existen con el perfil del panel (GatewayAdminIT)
+            }
+            e.getValue().properties().forEach(m -> {
+                var resp = "get".equals(m.getKey()) ? get(ruta, null) : post(ruta, null, java.util.Map.of());
+                int estado = resp.exchange().returnResult(String.class).getStatus().value();
+                assertThat(estado).as(m.getKey() + " " + ruta).isNotIn(404, 405);
+            });
+        });
+    }
+
     @Test
     void elIngresoPoneUnaCookieHttpOnlySeguraYNoDevuelveElToken() {
         var r = post("/api/v1/auth/login", null, Map.of("correo", "ana@tienda.ec", "clave", "bien")).exchange();

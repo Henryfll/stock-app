@@ -1,0 +1,352 @@
+{
+  "components" : {
+    "schemas" : {
+      "Administrador" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AdministradorNuevo" : {
+        "properties" : {
+          "claveTemporal" : {
+            "type" : "string"
+          },
+          "cuentaId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "secretoTotp" : {
+            "type" : "string"
+          },
+          "uriTotp" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CambiarClave" : {
+        "properties" : {
+          "claveActual" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "claveNueva" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "claveActual", "claveNueva" ],
+        "type" : "object"
+      },
+      "Problema" : {
+        "properties" : {
+          "code" : {
+            "description" : "Código estable de la regla de negocio",
+            "type" : "string"
+          },
+          "detail" : {
+            "description" : "Mensaje para mostrar al usuario",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "Detalle por campo en errores de validación",
+            "items" : {
+              "properties" : {
+                "campo" : {
+                  "type" : "string"
+                },
+                "mensaje" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : { },
+          "title" : {
+            "description" : "Nombre del código de error",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SesionActiva" : {
+        "properties" : {
+          "actual" : {
+            "type" : "boolean"
+          },
+          "creadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "dispositivo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ip" : {
+            "type" : "string"
+          },
+          "ultimoUso" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Contrato de la API detrás del gateway. La autenticación es una cookie de sesión que pone el gateway al iniciar sesión; el servicio recibe el contexto del usuario por un token interno firmado, así que los clientes nunca lo envían. Los errores usan el cuerpo `Problema`.",
+    "title" : "Stock App - identidad-acceso",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/admin/api/v1/administradores" : {
+      "get" : {
+        "operationId" : "administradoresListar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Administrador"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "administradores" ]
+      }
+    },
+    "/admin/api/v1/administradores/{id}/restablecer" : {
+      "post" : {
+        "operationId" : "administradoresRestablecer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdministradorNuevo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "administradores" ]
+      }
+    },
+    "/admin/api/v1/cuenta/clave" : {
+      "post" : {
+        "operationId" : "cuentaCambiarClave",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambiarClave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/admin/api/v1/cuenta/recorrido-visto" : {
+      "post" : {
+        "operationId" : "cuentaRecorridoVisto",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/admin/api/v1/cuenta/sesiones" : {
+      "get" : {
+        "operationId" : "cuentaListar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SesionActiva"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/admin/api/v1/cuenta/sesiones/cerrar-otras" : {
+      "post" : {
+        "operationId" : "cuentaCerrarOtras",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/admin/api/v1/cuenta/sesiones/{id}" : {
+      "delete" : {
+        "operationId" : "cuentaCerrar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    },
+    "/admin/api/v1/cuenta/terminos" : {
+      "post" : {
+        "operationId" : "cuentaAceptarTerminos",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "cuenta" ]
+      }
+    }
+  }
+}

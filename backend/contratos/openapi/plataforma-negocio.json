@@ -1,0 +1,444 @@
+{
+  "components" : {
+    "schemas" : {
+      "Aviso" : {
+        "properties" : {
+          "aceptado" : {
+            "type" : "boolean"
+          },
+          "aceptadoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Exportacion" : {
+        "properties" : {
+          "bytes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "enlace" : {
+            "type" : "string"
+          },
+          "enlaceVenceEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "type" : "string"
+          },
+          "expiraEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "listaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "solicitadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MotivoBaja" : {
+        "properties" : {
+          "motivo" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "motivo" ],
+        "type" : "object"
+      },
+      "Problema" : {
+        "properties" : {
+          "code" : {
+            "description" : "Código estable de la regla de negocio",
+            "type" : "string"
+          },
+          "detail" : {
+            "description" : "Mensaje para mostrar al usuario",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "Detalle por campo en errores de validación",
+            "items" : {
+              "properties" : {
+                "campo" : {
+                  "type" : "string"
+                },
+                "mensaje" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "status" : { },
+          "title" : {
+            "description" : "Nombre del código de error",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SolicitudBaja" : {
+        "properties" : {
+          "aviso" : {
+            "type" : "string"
+          },
+          "estado" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "resueltaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "solicitadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Contrato de la API detrás del gateway. La autenticación es una cookie de sesión que pone el gateway al iniciar sesión; el servicio recibe el contexto del usuario por un token interno firmado, así que los clientes nunca lo envían. Los errores usan el cuerpo `Problema`.",
+    "title" : "Stock App - plataforma",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/avisos/factura" : {
+      "get" : {
+        "operationId" : "duenoAviso",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aviso"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "dueno" ]
+      }
+    },
+    "/api/v1/avisos/factura/aceptar" : {
+      "post" : {
+        "operationId" : "duenoAceptar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Aviso"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "dueno" ]
+      }
+    },
+    "/api/v1/baja/solicitud" : {
+      "delete" : {
+        "operationId" : "duenoCancelar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SolicitudBaja"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "dueno" ]
+      },
+      "get" : {
+        "operationId" : "duenoActual",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SolicitudBaja"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "dueno" ]
+      },
+      "post" : {
+        "operationId" : "duenoSolicitar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MotivoBaja"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SolicitudBaja"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "dueno" ]
+      }
+    },
+    "/api/v1/exportaciones" : {
+      "get" : {
+        "operationId" : "exportacionesListar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Exportacion"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "exportaciones" ]
+      },
+      "post" : {
+        "operationId" : "exportacionesSolicitar",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Exportacion"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "exportaciones" ]
+      }
+    },
+    "/api/v1/exportaciones/{id}" : {
+      "get" : {
+        "operationId" : "exportacionesVer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Exportacion"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "exportaciones" ]
+      }
+    },
+    "/api/v1/exportaciones/{id}/archivo" : {
+      "get" : {
+        "operationId" : "exportacionesArchivo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "negocio",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "vence",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "firma",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description" : "Error: cuerpo común con el código de la regla de negocio en `code`"
+          }
+        },
+        "tags" : [ "exportaciones" ]
+      }
+    }
+  }
+}

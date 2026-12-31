@@ -1,0 +1,406 @@
+{
+  "components": {
+    "schemas": {
+      "Ingreso": {
+        "properties": {
+          "clave": {
+            "type": "string"
+          },
+          "codigo": {
+            "description": "Código TOTP; solo administradores",
+            "type": "string"
+          },
+          "correo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "clave"
+        ],
+        "type": "object"
+      },
+      "Problema": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "properties": {
+                "campo": {
+                  "type": "string"
+                },
+                "mensaje": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Reautenticacion": {
+        "properties": {
+          "clave": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clave",
+          "codigo"
+        ],
+        "type": "object"
+      },
+      "Recuperacion": {
+        "properties": {
+          "correo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo"
+        ],
+        "type": "object"
+      },
+      "Restablecer": {
+        "properties": {
+          "claveNueva": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "claveNueva"
+        ],
+        "type": "object"
+      },
+      "ResultadoIngreso": {
+        "properties": {
+          "claveTemporal": {
+            "description": "Debe cambiar la contraseña antes de seguir",
+            "type": "boolean"
+          },
+          "terminosPendientes": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Yo": {
+        "properties": {
+          "claveTemporal": {
+            "type": "boolean"
+          },
+          "cuentaId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "esDueno": {
+            "type": "boolean"
+          },
+          "estadoNegocio": {
+            "nullable": true,
+            "type": "string"
+          },
+          "locales": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "membresiaId": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "negocioId": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "permisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reautenticadaHasta": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "sesionId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "terminosPendientes": {
+            "type": "boolean"
+          },
+          "tipo": {
+            "enum": [
+              "NEGOCIO",
+              "ADMINISTRADOR"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Escrito a mano porque las respuestas del gateway son mapas sin tipo. Cubre /api/v1/auth/* y /api/v1/cuenta/yo de la PWA. El panel del administrador usa las mismas rutas bajo /admin/api/v1 (más /auth/reautenticar, solo del panel). La sesión es la cookie que el gateway pone en el ingreso: los clientes web deben enviar credenciales (credentials: 'include').",
+    "title": "Stock App - gateway (autenticación y sesión)",
+    "version": "1"
+  },
+  "openapi": "3.0.1",
+  "paths": {
+    "/admin/api/v1/auth/reautenticar": {
+      "post": {
+        "operationId": "authReautenticar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reautenticacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "reautenticadaHasta": {
+                      "format": "int64",
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Hasta cuándo vale la reautenticación (segundos desde 1970)"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Solo panel: confirmar contraseña y código TOTP para acciones sensibles",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "authLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ingreso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoIngreso"
+                }
+              }
+            },
+            "description": "Sesión abierta; la cookie viene en Set-Cookie",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Cookie de sesión HttpOnly, SameSite=Lax",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Iniciar sesión",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "authLogout",
+        "responses": {
+          "204": {
+            "description": "Sesión cerrada y cookie borrada"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cerrar la sesión actual",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/recuperacion/restablecer": {
+      "post": {
+        "operationId": "authRecuperacionRestablecer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restablecer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Contraseña cambiada"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Fijar una contraseña nueva con el token del enlace",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/recuperacion/solicitar": {
+      "post": {
+        "operationId": "authRecuperacionSolicitar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recuperacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Aceptado"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pedir el enlace de recuperación (responde igual exista o no el correo)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/cuenta/yo": {
+      "get": {
+        "operationId": "cuentaYo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Yo"
+                }
+              }
+            },
+            "description": "Contexto de la sesión"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Quién soy y qué puedo hacer",
+        "tags": [
+          "auth"
+        ]
+      }
+    }
+  }
+}

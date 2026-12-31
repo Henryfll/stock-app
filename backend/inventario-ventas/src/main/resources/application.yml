@@ -56,3 +56,10 @@ stockapp:
       destinos:
         - { tipos: [LocalCreado, LocalActualizado, LocalDesactivado], url: "${IDENTIDAD_URL:http://localhost:8081}/internal/referencias/local", audiencia: identidad, operacion: referencias }
         - { tipos: [AccionRegistrada], url: "${AUDITORIA_URL:http://localhost:8084}/internal/eventos", audiencia: auditoria, operacion: eventos }
+
+# Contrato OpenAPI: apagado salvo en la prueba de contrato. Un documento para la PWA (/api) y otro para el panel (/admin/api); lo interno nunca se publica.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

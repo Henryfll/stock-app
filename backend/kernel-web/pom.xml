@@ -12,6 +12,11 @@
   <description>Filtros, manejo de errores, contexto de usuario y permisos para servicios con Spring MVC</description>
   <dependencies>
     <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+      <version>${springdoc.version}</version>
+    </dependency>
+    <dependency>
       <groupId>ec.stockapp</groupId>
       <artifactId>stock-app-kernel</artifactId>
     </dependency>
