@@ -37,6 +37,8 @@ public class Plantillas {
             "tarifa-iva-reemplazada", new Plantilla("Cambió una tarifa de IVA en tus productos",
                     "La tarifa «{anterior}» fue reemplazada por «{nueva}». Tus productos que la usaban pasan a la nueva tarifa para las ventas nuevas; las ventas ya registradas no cambian.",
                     "anterior", "nueva"),
+            "acceso-recuperado-soporte", new Plantilla("El soporte restableció el acceso de un dueño de tu negocio",
+                    "Tras verificar su identidad, el soporte de la plataforma restableció el acceso de {cuenta}. Si no lo esperabas, comunícate con el soporte.", "cuenta"),
             "dueno-reemplazado", new Plantilla("El soporte reemplazó a un dueño de tu negocio",
                     "El soporte de la plataforma, tras verificar los documentos, cambió a un dueño de tu negocio: ahora es {cuenta}. Si no lo esperabas, comunícate con el soporte.", "cuenta"));
 

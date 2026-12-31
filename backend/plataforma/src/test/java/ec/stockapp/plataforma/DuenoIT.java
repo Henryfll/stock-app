@@ -267,4 +267,28 @@ class DuenoIT extends BasePlataformaIT {
         assertThat(jdbc.sql("SELECT count(*) FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(Long.class).single()).isEqualTo(1);
         inventarioFalso.falla = false;
     }
+
+    @Autowired ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso recuperacion;
+
+    @Test
+    void laRecuperacionDeAccesoVerificaRegistraYNoGuardaLaClave() {
+        identidad.miembros.add(new ec.stockapp.plataforma.integracion.ClienteIdentidad.MiembroActual(9, 200, "Vendedora", "v@t.ec", "Vendedor", false, true));
+        var p = new ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso.Peticion(9, "nuevo@t.ec", "Cédula y correo registrado", "Perdió el celular");
+        assertThat(recuperacion.miembros(1)).hasSize(1);
+        var r = recuperacion.recuperar(1, 1, p);
+        assertThat(r.claveTemporal()).startsWith("Temp-");
+        assertThat(r.correoCambiado()).isTrue();
+        assertThat(identidad.recuperaciones).containsExactly("9:nuevo@t.ec");
+        String guardado = jdbc.sql("SELECT verificado || resultado::text FROM tramite_soporte WHERE tipo = 'RECUPERACION_ACCESO'").query(String.class).single();
+        assertThat(guardado).contains("Cédula").contains("v@t.ec").doesNotContain("Temp-");
+        assertThat(jdbc.sql("SELECT count(*) FROM registro_admin_local WHERE accion = 'ACCESO_RECUPERADO'").query(Long.class).single()).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> recuperacion.recuperar(1, 1, new ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso.Peticion(9, null, " ", "x"))).hasMessageContaining("verificaste");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> recuperacion.recuperar(1, 1, new ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso.Peticion(99, null, "Cédula y correo", "x"))).isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+        identidad.correosConCuenta.add("repetido@t.ec");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> recuperacion.recuperar(1, 1, new ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso.Peticion(9, "repetido@t.ec", "Cédula y correo", "x")))
+                .isInstanceOfSatisfying(ec.stockapp.kernel.errores.ErrorNegocio.class, e -> assertThat(e.codigo()).isEqualTo(ec.stockapp.kernel.errores.CodigoError.CORREO_YA_EXISTE));
+        jdbc.sql("UPDATE negocio SET estado = 'DADO_DE_BAJA' WHERE id = 1").update();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> recuperacion.recuperar(1, 1, p)).hasMessageContaining("activo o suspendido");
+        assertThat(jdbc.sql("SELECT count(*) FROM tramite_soporte WHERE tipo = 'RECUPERACION_ACCESO'").query(Long.class).single()).isEqualTo(1);
+    }
 }

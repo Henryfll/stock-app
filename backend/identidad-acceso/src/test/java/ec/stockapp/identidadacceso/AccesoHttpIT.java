@@ -160,6 +160,41 @@ class AccesoHttpIT extends BaseIdentidadIT {
     }
 
     @Test
+    void laRecuperacionPorSoporteDaClaveTemporalCierraSesionesYAvisaSiEsDueno() {
+        String alta = servicios.emitir("identidad", List.of("alta"));
+        var cuerpoAlta = new java.util.HashMap<String, Object>(java.util.Map.of("negocioId", 7, "correo", "d7@t.ec", "nombre", "Dueño Siete", "estado", "ACTIVO"));
+        long cuentaDueno = ((Number) http().post().uri("/internal/altas").header("X-Token-Servicio", alta).contentType(MediaType.APPLICATION_JSON).body(cuerpoAlta).retrieve().body(java.util.Map.class).get("cuentaId")).longValue();
+        long rolDueno = jdbc.sql("SELECT id FROM rol WHERE negocio_id = 7 AND es_dueno").query(Long.class).single();
+        long socio = jdbc.sql("INSERT INTO cuenta (tipo, correo, nombre, hash_clave) VALUES ('NEGOCIO', 'socio7@t.ec', 'Socio', 'x') RETURNING id").query(Long.class).single();
+        jdbc.sql("INSERT INTO membresia (negocio_id, cuenta_id, rol_id) VALUES (7, :c, :r)").param("c", socio).param("r", rolDueno).update();
+        long membresiaSocio = jdbc.sql("SELECT id FROM membresia WHERE cuenta_id = :c").param("c", socio).query(Long.class).single();
+        String sesion = sesiones.abrir(socio, "NEGOCIO", "tel", "1.1.1.1");
+        jdbc.sql("UPDATE cuenta SET intentos_fallidos = 5, bloqueada_hasta = now() + interval '1 hour' WHERE id = :c").param("c", socio).update();
+        String token = servicios.emitir("identidad", List.of("duenos"));
+        var lista = http().post().uri("/internal/miembros/listar").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON).body(java.util.Map.of("negocioId", 7)).retrieve().body(java.util.List.class);
+        assertThat(lista).hasSize(2);
+        var cuerpo = java.util.Map.of("adminCuentaId", 1, "negocioId", 7, "membresiaId", membresiaSocio, "correoNuevo", "socio7-nuevo@t.ec");
+        var r = http().post().uri("/internal/miembros/recuperacion").header("X-Token-Servicio", token).contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().body(java.util.Map.class);
+        assertThat((String) r.get("claveTemporal")).hasSize(12);
+        var fila = jdbc.sql("SELECT correo, clave_temporal, intentos_fallidos, bloqueada_hasta FROM cuenta WHERE id = :c").param("c", socio).query().singleRow();
+        assertThat(fila.get("correo")).isEqualTo("socio7-nuevo@t.ec");
+        assertThat(fila.get("clave_temporal")).isEqualTo(true);
+        assertThat(fila.get("intentos_fallidos")).isEqualTo(0);
+        assertThat(fila.get("bloqueada_hasta")).isNull();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> sesiones.introspeccionar(sesion)).isInstanceOf(ec.stockapp.kernel.errores.ErrorNegocio.class);
+        var correos = jdbc.sql("SELECT datos::text FROM evento_salida WHERE tipo = 'CorreoSolicitado'").query(String.class).list();
+        assertThat(correos).anyMatch(c -> c.contains("acceso-recuperado-soporte") && c.contains("d7@t.ec"));
+        assertThat(correos).anyMatch(c -> c.contains("correo-cambiado") && c.contains("socio7@t.ec"));
+        assertThat(correos).noneMatch(c -> c.contains(r.get("claveTemporal").toString()));
+        assertThat(jdbc.sql("SELECT datos::text FROM evento_salida WHERE tipo = 'AccionAdminRegistrada'").query(String.class).list()).noneMatch(c -> c.contains(r.get("claveTemporal").toString()));
+        var ajeno = java.util.Map.of("adminCuentaId", 1, "negocioId", 99, "membresiaId", membresiaSocio);
+        assertThat(estado("POST", "/internal/miembros/recuperacion", "X-Token-Servicio", token, ajeno)).isEqualTo(404);
+        var repetido = java.util.Map.of("adminCuentaId", 1, "negocioId", 7, "membresiaId", membresiaSocio, "correoNuevo", "D7@t.ec");
+        assertThat(estado("POST", "/internal/miembros/recuperacion", "X-Token-Servicio", token, repetido)).isEqualTo(409);
+        assertThat(estado("POST", "/internal/miembros/recuperacion", "X-Token-Servicio", servicios.emitir("identidad", List.of("alta")), cuerpo)).isEqualTo(403);
+    }
+
+    @Test
     void laExportacionEntregaSoloElEquipoDelNegocioPedidoYNuncaClaves() throws Exception {
         String alta = servicios.emitir("identidad", List.of("alta"));
         for (var datos : List.of(java.util.Map.of("negocioId", 5, "correo", "ana@tienda.ec", "nombre", "Ana"), java.util.Map.of("negocioId", 6, "correo", "otro@negocio.ec", "nombre", "Otro"))) {

@@ -308,3 +308,7 @@ Después de corregir RUC, razón social o tipo, plataforma pide a `auditoria-not
 ### Aviso a los dueños al reemplazar una tarifa de IVA
 
 Antes de desactivar, plataforma le pide a inventario los negocios con productos vivos en esa tarifa (`/internal/iva/impacto` ahora devuelve también `negocioIds`, hasta 5.000) y, ya hecho el cambio, pide a identidad los dueños activos de cada uno y encola un correo (`tarifa-iva-reemplazada`). Es de mejor esfuerzo y secuencial: si inventario o identidad fallan, la tarifa igual se reemplaza y solo queda una advertencia en el log. Con muchos negocios convendrá pasarlo a una tarea en segundo plano con reintento.
+
+### Recuperación de acceso por soporte (RF-47, RF-60)
+
+`GET /admin/api/v1/negocios/{id}/miembros` lista las personas del negocio y `POST /admin/api/v1/negocios/{id}/recuperar-acceso` (administrador con reautenticación) asigna una contraseña temporal de 7 días a un empleado o dueño tras verificar su identidad; opcionalmente cambia su correo. Identidad (`/internal/miembros/*`, operación `duenos`) desbloquea la cuenta, cierra todas sus sesiones, avisa al correo anterior si cambió y, si es dueño, a los demás dueños (`acceso-recuperado-soporte`). Plataforma guarda el trámite (qué verificó el administrador, sin documentos ni la contraseña) y el registro del administrador. Misma limitación que el reemplazo de dueño: no hay transacción entre los dos servicios. Con esto BE-22 queda completo.

@@ -22,6 +22,8 @@ public class IdentidadFalsa implements ClienteIdentidad {
     public int llamadasDeAlta;
     public final List<DuenoActual> duenos = new ArrayList<>();
     public final List<String> reemplazos = new ArrayList<>();
+    public final List<MiembroActual> miembros = new ArrayList<>();
+    public final List<String> recuperaciones = new ArrayList<>();
 
     public void reiniciar() {
         caida.set(false);
@@ -32,6 +34,8 @@ public class IdentidadFalsa implements ClienteIdentidad {
         llamadasDeAlta = 0;
         duenos.clear();
         reemplazos.clear();
+        miembros.clear();
+        recuperaciones.clear();
     }
 
     @Override
@@ -79,5 +83,29 @@ public class IdentidadFalsa implements ClienteIdentidad {
         }
         reemplazos.add(membresiaId + ":" + correo);
         return new DuenoReemplazado(membresiaId, 500 + membresiaId, "Temp-NUEVA-XYZ123", 7);
+    }
+
+    @Override
+    public synchronized List<MiembroActual> miembros(long negocioId) {
+        if (caida.get()) {
+            throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
+        }
+        return List.copyOf(miembros);
+    }
+
+    @Override
+    public synchronized AccesoRecuperado recuperarAcceso(long adminCuentaId, long negocioId, long membresiaId, String correoNuevo) {
+        if (caida.get()) {
+            throw new ErrorNegocio(CodigoError.SERVICIO_NO_DISPONIBLE);
+        }
+        if (miembros.stream().noneMatch(x -> x.membresiaId() == membresiaId)) {
+            throw new ErrorNegocio(CodigoError.NO_ENCONTRADO);
+        }
+        boolean cambia = correoNuevo != null && !correoNuevo.isBlank();
+        if (cambia && !correosConCuenta.add(correoNuevo.toLowerCase())) {
+            throw new ErrorNegocio(CodigoError.CORREO_YA_EXISTE);
+        }
+        recuperaciones.add(membresiaId + ":" + (cambia ? correoNuevo : ""));
+        return new AccesoRecuperado(membresiaId, 600 + membresiaId, "Temp-RECUP-123456", 7, cambia);
     }
 }

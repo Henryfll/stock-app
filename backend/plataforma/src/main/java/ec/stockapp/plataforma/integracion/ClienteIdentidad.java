@@ -29,4 +29,15 @@ public interface ClienteIdentidad {
 
     /** RF-57: cambia nombre, correo y contraseña temporal del dueño y le cierra las sesiones. Lanza CORREO_YA_EXISTE o NO_ENCONTRADO. */
     DuenoReemplazado reemplazarDueno(long adminCuentaId, long negocioId, long membresiaId, String nombre, String correo, String telefono);
+
+    record MiembroActual(long membresiaId, long cuentaId, String nombre, String correo, String rol, boolean esDueno, boolean activa) {
+    }
+
+    record AccesoRecuperado(long membresiaId, long cuentaId, String claveTemporal, int diasDeVigencia, boolean correoCambiado) {
+    }
+
+    java.util.List<MiembroActual> miembros(long negocioId);
+
+    /** RF-47/60: contraseña temporal (y correo nuevo si se indica) para un miembro del negocio; cierra sus sesiones. */
+    AccesoRecuperado recuperarAcceso(long adminCuentaId, long negocioId, long membresiaId, String correoNuevo);
 }

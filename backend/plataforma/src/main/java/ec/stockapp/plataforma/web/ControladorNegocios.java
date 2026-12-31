@@ -41,13 +41,19 @@ public class ControladorNegocios {
             @NotBlank String motivo) {
     }
 
+    public record RecuperacionPeticion(long membresiaId, String correoNuevo, @NotBlank String verificado, @NotBlank String motivo) {
+    }
+
     private final ServicioNegocios negocios;
     private final ServicioAlta alta;
     private final ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones;
     private final ec.stockapp.plataforma.negocio.ServicioReemplazoDueno reemplazoDueno;
+    private final ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso recuperacion;
 
     public ControladorNegocios(ServicioNegocios negocios, ServicioAlta alta, ec.stockapp.plataforma.negocio.ServicioCorrecciones correcciones,
-            ec.stockapp.plataforma.negocio.ServicioReemplazoDueno reemplazoDueno) {
+            ec.stockapp.plataforma.negocio.ServicioReemplazoDueno reemplazoDueno,
+            ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso recuperacion) {
+        this.recuperacion = recuperacion;
         this.reemplazoDueno = reemplazoDueno;
         this.correcciones = correcciones;
         this.negocios = negocios;
@@ -126,5 +132,17 @@ public class ControladorNegocios {
     public ec.stockapp.plataforma.negocio.ServicioReemplazoDueno.Resultado reemplazarDueno(@PathVariable long id, @Valid @RequestBody ReemplazoPeticion p) {
         return reemplazoDueno.reemplazar(admin(), id, new ec.stockapp.plataforma.negocio.ServicioReemplazoDueno.Peticion(p.membresiaId(), p.nombre(), p.correo(), p.telefono(),
                 p.verificado(), p.documentoTraspaso(), p.motivo()));
+    }
+
+    @GetMapping("/negocios/{id}/miembros")
+    public java.util.List<ec.stockapp.plataforma.integracion.ClienteIdentidad.MiembroActual> miembros(@PathVariable long id) {
+        return recuperacion.miembros(id);
+    }
+
+    /** RF-47/60: contraseña temporal (y correo nuevo opcional) tras verificar; sale una sola vez en esta respuesta. */
+    @PostMapping("/negocios/{id}/recuperar-acceso")
+    @RequiereReautenticacion
+    public ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso.Resultado recuperarAcceso(@PathVariable long id, @Valid @RequestBody RecuperacionPeticion p) {
+        return recuperacion.recuperar(admin(), id, new ec.stockapp.plataforma.negocio.ServicioRecuperacionAcceso.Peticion(p.membresiaId(), p.correoNuevo(), p.verificado(), p.motivo()));
     }
 }

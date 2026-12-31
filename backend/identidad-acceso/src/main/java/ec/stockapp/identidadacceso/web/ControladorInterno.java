@@ -52,6 +52,10 @@ public class ControladorInterno {
     public record ReemplazoPeticion(@Positive long adminCuentaId, @Positive long negocioId, @Positive long membresiaId, @NotBlank String nombre, @NotBlank String correo, String telefono) {
     }
 
+    public record RecuperacionPeticion2(@Positive long adminCuentaId, @Positive long negocioId, @Positive long membresiaId, String correoNuevo) {
+    }
+
+    private final ec.stockapp.identidadacceso.equipo.ServicioRecuperacionSoporte recuperacionSoporte;
     private final ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno reemplazoDueno;
     private final ServicioAlta alta;
     private final ServicioReferencias referencias;
@@ -60,7 +64,9 @@ public class ControladorInterno {
 
     public ControladorInterno(ServicioAutenticacion autenticacion, ServicioSesiones sesiones, ServicioAlta alta,
             ServicioReferencias referencias, ServicioAdministradores administradores, ec.stockapp.identidadacceso.exportacion.ServicioExportacion exportacion,
-            ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno reemplazoDueno) {
+            ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno reemplazoDueno,
+            ec.stockapp.identidadacceso.equipo.ServicioRecuperacionSoporte recuperacionSoporte) {
+        this.recuperacionSoporte = recuperacionSoporte;
         this.reemplazoDueno = reemplazoDueno;
         this.exportacion = exportacion;
         this.autenticacion = autenticacion;
@@ -135,6 +141,19 @@ public class ControladorInterno {
     public ec.stockapp.identidadacceso.equipo.ServicioReemplazoDueno.Reemplazo reemplazar(@RequestBody @Valid ReemplazoPeticion p, HttpServletRequest req) {
         FiltroTokenServicio.exigir(req, "duenos");
         return reemplazoDueno.reemplazar(p.adminCuentaId(), p.negocioId(), p.membresiaId(), p.nombre(), p.correo(), p.telefono());
+    }
+
+    @PostMapping("/miembros/listar")
+    public java.util.List<ec.stockapp.identidadacceso.equipo.ServicioRecuperacionSoporte.Miembro> miembros(@RequestBody @Valid ExportacionPeticion p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "duenos");
+        return recuperacionSoporte.miembros(p.negocioId());
+    }
+
+    /** RF-47/60: la contraseña temporal sale una sola vez, en esta respuesta, hacia plataforma. */
+    @PostMapping("/miembros/recuperacion")
+    public ec.stockapp.identidadacceso.equipo.ServicioRecuperacionSoporte.Recuperacion recuperar(@RequestBody @Valid RecuperacionPeticion2 p, HttpServletRequest req) {
+        FiltroTokenServicio.exigir(req, "duenos");
+        return recuperacionSoporte.recuperar(p.adminCuentaId(), p.negocioId(), p.membresiaId(), p.correoNuevo());
     }
 
     @PostMapping("/altas")
