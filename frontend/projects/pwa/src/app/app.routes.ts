@@ -65,6 +65,12 @@ export const routes: Routes = [
         title: 'Editar producto',
       },
       {
+        path: 'categorias',
+        canActivate: [exigirPermiso('ADMINISTRAR_CATEGORIAS')],
+        loadComponent: () => import('./funciones/categorias/categorias').then((m) => m.Categorias),
+        title: 'Categorías',
+      },
+      {
         path: 'stock',
         canActivate: [exigirPermiso('VER_STOCK')],
         loadComponent: () => import('./funciones/stock/stock').then((m) => m.Stock),

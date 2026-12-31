@@ -5,24 +5,27 @@ import { Router, RouterLink } from '@angular/router';
 import { Api } from '@stockapp/api-client/inventario-negocio/api';
 import {
   catalogoCategorias,
+  catalogoCrearCategoria,
   catalogoUnidades,
   productosCrear,
   productosEditar,
   productosObtener,
   productosTarifas,
 } from '@stockapp/api-client/inventario-negocio/functions';
+import { Producto } from '@stockapp/api-client/inventario-negocio/models/producto';
 import { Categoria } from '@stockapp/api-client/inventario-negocio/models/categoria';
 import { Tarifa } from '@stockapp/api-client/inventario-negocio/models/tarifa';
 import { Unidad } from '@stockapp/api-client/inventario-negocio/models/unidad';
 import { Cantidad, Dinero } from '../../nucleo/dinero';
 import { ErrorApi, mensajeDe } from '../../nucleo/errores';
 import { Sesion } from '../../nucleo/sesion';
+import { FotoProducto } from './foto';
 
 /** Crear o editar un producto (FE-30 a FE-33). Con `id` en la ruta edita; sin él, crea. */
 @Component({
   selector: 'app-producto-formulario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatButton, RouterLink],
+  imports: [ReactiveFormsModule, MatButton, RouterLink, FotoProducto],
   template: `
     <main class="pagina">
       <h1>{{ id() ? 'Editar producto' : 'Nuevo producto' }}</h1>
@@ -48,6 +51,17 @@ import { Sesion } from '../../nucleo/sesion';
         </select>
         @if (visto('categoriaId')) {
           <p class="error">Elige una categoría.</p>
+        }
+
+        @if (puedeCrearCategoria()) {
+          <details class="nueva-categoria">
+            <summary>¿No está la categoría? Crear una nueva</summary>
+            <label for="categoria-nueva">Nombre de la categoría</label>
+            <input id="categoria-nueva" #nuevaCategoria autocomplete="off" />
+            <button mat-stroked-button type="button" (click)="crearCategoria(nuevaCategoria)">
+              Crear y elegir
+            </button>
+          </details>
         }
 
         <label for="unidad">Unidad</label>
@@ -109,6 +123,15 @@ import { Sesion } from '../../nucleo/sesion';
           <a mat-button routerLink="/productos">Cancelar</a>
         </div>
       </form>
+      @if (producto(); as p) {
+        <app-foto-producto
+          [productoId]="p.id!"
+          [nombre]="p.nombre ?? ''"
+          [fotoClave]="p.fotoClave"
+        />
+      } @else if (!id()) {
+        <p class="ayuda">Guarda el producto para poder agregarle una foto.</p>
+      }
     </main>
   `,
 })
@@ -125,6 +148,8 @@ export class ProductoFormulario implements OnInit {
   protected readonly unidades = signal<Unidad[]>([]);
   protected readonly tarifas = signal<Tarifa[]>([]);
   protected readonly error = signal<string | null>(null);
+  protected readonly producto = signal<Producto | null>(null);
+  protected readonly puedeCrearCategoria = () => this.sesion.puede('ADMINISTRAR_CATEGORIAS');
   protected readonly guardando = signal(false);
   private version: number | undefined;
   private costoActual: number | undefined;
@@ -170,6 +195,7 @@ export class ProductoFormulario implements OnInit {
       const id = Number(this.id());
       if (id) {
         const p = await this.api.invoke(productosObtener, { id });
+        this.producto.set(p);
         this.version = p.version;
         this.costoActual = p.costo;
         this.form.patchValue({
@@ -184,6 +210,23 @@ export class ProductoFormulario implements OnInit {
           controlaLotes: p.controlaLotes,
         });
       }
+    } catch (e) {
+      this.error.set(mensajeDe(e));
+    }
+  }
+
+  protected async crearCategoria(entrada: HTMLInputElement): Promise<void> {
+    const nombre = entrada.value.trim();
+    if (!nombre) {
+      this.error.set('Escribe el nombre de la categoría.');
+      return;
+    }
+    this.error.set(null);
+    try {
+      const c = await this.api.invoke(catalogoCrearCategoria, { body: { nombre } });
+      this.categorias.update((cs) => [...cs, c]);
+      this.form.controls.categoriaId.setValue(c.id ?? null);
+      entrada.value = '';
     } catch (e) {
       this.error.set(mensajeDe(e));
     }

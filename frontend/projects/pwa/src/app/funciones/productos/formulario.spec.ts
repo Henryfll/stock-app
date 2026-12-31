@@ -27,7 +27,7 @@ describe('ProductoFormulario', () => {
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(Sesion).yo.set({
       cuentaId: 1,
-      permisos: ['GESTIONAR_PRODUCTOS', 'VER_COSTOS_Y_UTILIDAD'],
+      permisos: ['GESTIONAR_PRODUCTOS', 'VER_COSTOS_Y_UTILIDAD', 'ADMINISTRAR_CATEGORIAS'],
     });
     f = TestBed.createComponent(ProductoFormulario);
     if (id) {
@@ -141,5 +141,33 @@ describe('ProductoFormulario', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(
       'Ese código ya lo usa otro producto',
     );
+  });
+
+  it('permite crear una categoría sin salir del formulario y la deja elegida', async () => {
+    await abrir();
+    const nueva = el.querySelector<HTMLInputElement>('#categoria-nueva')!;
+    nueva.value = 'Lácteos';
+    [...el.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Crear y elegir'))!
+      .click();
+    await pausa();
+    const r = http.expectOne((x) => x.method === 'POST' && x.url.endsWith('/api/v1/categorias'));
+    expect(r.request.body).toEqual({ nombre: 'Lácteos' });
+    r.flush({ id: 44, nombre: 'Lácteos', activa: true });
+    await pausa();
+    await f.whenStable();
+    const select = el.querySelector<HTMLSelectElement>('#categoria')!;
+    expect(select.options[select.selectedIndex].textContent).toContain('Lácteos');
+  });
+
+  it('la foto solo se ofrece cuando el producto ya existe', async () => {
+    await abrir();
+    expect(el.querySelector('app-foto-producto')).toBeNull();
+    expect(el.textContent).toContain('Guarda el producto para poder agregarle una foto');
+  });
+
+  it('al editar un producto se muestra la foto', async () => {
+    await abrir('9');
+    expect(el.querySelector('app-foto-producto')).not.toBeNull();
   });
 });
