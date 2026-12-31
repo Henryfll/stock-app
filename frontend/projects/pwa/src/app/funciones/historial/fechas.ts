@@ -10,3 +10,9 @@ export function horaLocal(iso: string | undefined): string {
     ? new Date(iso).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' })
     : '';
 }
+
+export function sumarDias(d: Date, dias: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + dias);
+  return r;
+}
