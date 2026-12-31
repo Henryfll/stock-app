@@ -6,6 +6,7 @@ import { Api } from '@stockapp/api-client/inventario-negocio/api';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { interceptorDeApi, interceptorDeErrores } from '../../nucleo/interceptores';
 import { LocalActivo } from '../../nucleo/local-activo';
+import { Sesion } from '../../nucleo/sesion';
 import { Carrito } from './carrito';
 import { Venta } from './venta';
 
@@ -144,5 +145,40 @@ describe('Venta', () => {
     await pausa();
     await f.whenStable();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('No encontramos «000111»');
+  });
+
+  it('sin permiso de clientes la venta es a consumidor final y no ofrece buscar', async () => {
+    await agregarArroz();
+    expect(el.querySelector('#buscar-cliente')).toBeNull();
+  });
+
+  it('con permiso permite elegir un cliente y lo envía en la venta', async () => {
+    TestBed.inject(Sesion).yo.set({ cuentaId: 1, permisos: ['GESTIONAR_CLIENTES'] });
+    await agregarArroz();
+    expect(el.textContent).toContain('Consumidor final');
+    const c = el.querySelector<HTMLInputElement>('#buscar-cliente')!;
+    c.value = 'ana';
+    c.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, 300));
+    http
+      .expectOne((r) => r.url.endsWith('/api/v1/clientes') && r.params.get('q') === 'ana')
+      .flush({
+        items: [{ id: 3, nombre: 'Ana Pérez', identificacion: '0102030405', activo: true }],
+        total: 1,
+      });
+    await pausa();
+    await f.whenStable();
+    [...el.querySelectorAll('.resultados button')]
+      .find((b) => b.textContent?.includes('Ana Pérez'))!
+      .dispatchEvent(new Event('click'));
+    await f.whenStable();
+    expect(el.textContent).toContain('Cliente: Ana Pérez');
+    cobrar().click();
+    await pausa();
+    const r = http.expectOne((x) => x.method === 'POST' && x.url.endsWith('/api/v1/ventas'));
+    expect(r.request.body.clienteId).toBe(3);
+    r.flush({ id: 9, numero: 50 });
+    await pausa();
+    expect(TestBed.inject(Carrito).cliente()).toBeNull();
   });
 });

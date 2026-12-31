@@ -13,13 +13,16 @@ import {
   catalogoFormasDePago,
   productosBuscar,
   productosResolver,
+  ventasClientes,
   ventasRegistrar,
 } from '@stockapp/api-client/inventario-negocio/functions';
 import { FormaPago } from '@stockapp/api-client/inventario-negocio/models/forma-pago';
+import { Cliente } from '@stockapp/api-client/inventario-negocio/models/cliente';
 import { Producto } from '@stockapp/api-client/inventario-negocio/models/producto';
 import { Cantidad, Dinero } from '../../nucleo/dinero';
 import { ErrorApi, mensajeDe } from '../../nucleo/errores';
 import { LocalActivo } from '../../nucleo/local-activo';
+import { Sesion } from '../../nucleo/sesion';
 import { Carrito, LineaCarrito, totalesDeLinea } from './carrito';
 import { LectorExterno } from './lector-externo';
 
@@ -161,6 +164,44 @@ import { LectorExterno } from './lector-externo';
           </div>
         </dl>
 
+        @if (puedeElegirCliente()) {
+          <section class="cliente" aria-label="Cliente">
+            @if (carrito.cliente(); as c) {
+              <p>
+                Cliente: <strong>{{ c.nombre }}</strong>
+                <button mat-button type="button" (click)="carrito.cliente.set(null)">Quitar</button>
+              </p>
+            } @else {
+              <p>Consumidor final</p>
+              <label for="buscar-cliente">Buscar cliente por nombre o identificación</label>
+              <input
+                id="buscar-cliente"
+                name="buscar-cliente"
+                type="search"
+                autocomplete="off"
+                [ngModel]="textoCliente()"
+                (ngModelChange)="buscarCliente($event)"
+              />
+              @if (clientes().length > 0) {
+                <ul class="resultados" aria-label="Clientes encontrados">
+                  @for (c of clientes(); track c.id) {
+                    <li>
+                      <button type="button" (click)="elegirCliente(c)">
+                        {{ c.nombre }}
+                        @if (c.identificacion) {
+                          · {{ c.identificacion }}
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else if (sinClientes()) {
+                <p class="ayuda">No encontramos clientes con ese dato.</p>
+              }
+            }
+          </section>
+        }
+
         <label for="forma-pago">Forma de pago</label>
         <select
           id="forma-pago"
@@ -209,6 +250,8 @@ export class Venta implements OnInit {
   protected readonly carrito = inject(Carrito);
   protected readonly locales = inject(LocalActivo);
   private readonly api = inject(Api);
+  private readonly sesion = inject(Sesion);
+  protected readonly puedeElegirCliente = () => this.sesion.puede('GESTIONAR_CLIENTES');
 
   protected readonly texto = signal('');
   protected readonly resultados = signal<Producto[]>([]);
@@ -218,6 +261,10 @@ export class Venta implements OnInit {
   protected readonly enviando = signal(false);
   protected readonly formas = signal<FormaPago[]>([]);
   protected readonly formaPagoId = signal<number>(0);
+  protected readonly textoCliente = signal('');
+  protected readonly clientes = signal<Cliente[]>([]);
+  protected readonly sinClientes = signal(false);
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
   protected readonly registrada = signal<{ numero: number; total: string } | null>(null);
 
   private readonly lector = new LectorExterno((codigo) => void this.resolverCodigo(codigo));
@@ -244,6 +291,36 @@ export class Venta implements OnInit {
     } else if (campo) {
       this.lector.tecla(e.key, e.timeStamp);
     }
+  }
+
+  /** Busca mientras se escribe, esperando una pausa para no pedir una vez por letra. */
+  protected buscarCliente(q: string): void {
+    this.textoCliente.set(q);
+    clearTimeout(this.temporizador);
+    this.sinClientes.set(false);
+    if (q.trim().length < 2) {
+      this.clientes.set([]);
+      return;
+    }
+    this.temporizador = setTimeout(async () => {
+      try {
+        const r = await this.api.invoke(ventasClientes, {
+          q: q.trim(),
+          soloActivos: true,
+          tamano: 6,
+        });
+        this.clientes.set(r.items ?? []);
+        this.sinClientes.set((r.items ?? []).length === 0);
+      } catch (e) {
+        this.error.set(mensajeDe(e));
+      }
+    }, 250);
+  }
+
+  protected elegirCliente(c: Cliente): void {
+    this.carrito.cliente.set({ id: c.id!, nombre: c.nombre ?? '' });
+    this.textoCliente.set('');
+    this.clientes.set([]);
   }
 
   protected precio(n: number | undefined): string {
@@ -349,6 +426,7 @@ export class Venta implements OnInit {
           operacionId: this.carrito.operacionId(),
           localId: local.id,
           formaPagoId: this.formaPagoId(),
+          clienteId: this.carrito.cliente()?.id,
           confirmaPrecioBajoCosto,
           lineas: this.carrito.lineas().map((l) => ({
             productoId: l.productoId,

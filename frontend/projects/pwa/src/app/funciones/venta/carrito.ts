@@ -17,6 +17,11 @@ export interface LineaCarrito {
   problema?: string;
 }
 
+export interface ClienteElegido {
+  id: number;
+  nombre: string;
+}
+
 export interface TotalesLinea {
   bruto: Dinero;
   descuento: Dinero;
@@ -70,6 +75,8 @@ export interface NuevaLinea {
 @Injectable({ providedIn: 'root' })
 export class Carrito {
   readonly lineas = signal<LineaCarrito[]>([]);
+  /** Cliente de la venta; sin él, la venta es a consumidor final. */
+  readonly cliente = signal<ClienteElegido | null>(null);
   /** Se conserva hasta que la venta se registra: reintentar la misma venta nunca la duplica. */
   readonly operacionId = signal<string>(crypto.randomUUID());
 
@@ -140,6 +147,7 @@ export class Carrito {
   /** Venta registrada o descartada: se empieza otra con un identificador nuevo. */
   vaciar(): void {
     this.lineas.set([]);
+    this.cliente.set(null);
     this.operacionId.set(crypto.randomUUID());
   }
 
