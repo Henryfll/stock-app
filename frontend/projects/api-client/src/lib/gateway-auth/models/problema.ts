@@ -4,7 +4,7 @@
 export interface Problema {
   code?: string;
   detail?: string;
-  errors?: Array<{
+  errores?: Array<{
 'campo'?: string;
 'mensaje'?: string;
 }>;

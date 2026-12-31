@@ -179,7 +179,8 @@ public class Motor {
             }
         }
         if (pendiente.signum() > 0) {
-            throw new ErrorNegocio(CodigoError.STOCK_INSUFICIENTE, "No hay stock suficiente de " + nombreProducto + " en este local.");
+            throw new ErrorNegocio(CodigoError.STOCK_INSUFICIENTE, "No hay stock suficiente de " + nombreProducto + " en este local.",
+                    java.util.Map.of("productoId", productoId, "disponible", q.subtract(pendiente)));
         }
         return tomas;
     }

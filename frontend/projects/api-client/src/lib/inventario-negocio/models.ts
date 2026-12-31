@@ -23,6 +23,7 @@ export type { Documento } from './models/documento';
 export type { Duplicado } from './models/duplicado';
 export type { Entrada } from './models/entrada';
 export type { FilaResultado } from './models/fila-resultado';
+export type { FormaPago } from './models/forma-pago';
 export type { ItemResuelto } from './models/item-resuelto';
 export type { LineaConteo } from './models/linea-conteo';
 export type { LineaDeVenta } from './models/linea-de-venta';

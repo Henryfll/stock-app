@@ -38,6 +38,21 @@ public class ConfiguracionOpenApi {
             operacion.setOperationId(controlador + Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1));
             operacion.setTags(java.util.List.of(controlador));
             operacion.setResponses(operacion.getResponses() == null ? new ApiResponses() : operacion.getResponses());
+            // springdoc publica las respuestas como `*/*` y los generadores de clientes las tratarían como archivos: aquí son JSON,
+            // salvo las que de verdad devuelven bytes (fotos, plantillas, archivos).
+            operacion.getResponses().values().forEach(r -> {
+                var contenido = r.getContent();
+                if (contenido != null && contenido.containsKey("*/*") && contenido.get("*/*").getSchema() != null) {
+                    var esquema = contenido.get("*/*").getSchema();
+                    boolean binario = "string".equals(esquema.getType()) && ("byte".equals(esquema.getFormat()) || "binary".equals(esquema.getFormat()));
+                    if (!binario) {
+                        var json = new Content();
+                        json.addMediaType("application/json", contenido.get("*/*"));
+                        contenido.entrySet().stream().filter(e -> !e.getKey().equals("*/*")).forEach(e -> json.addMediaType(e.getKey(), e.getValue()));
+                        r.setContent(json);
+                    }
+                }
+            });
             operacion.getResponses().addApiResponse("default", new ApiResponse().description("Error: cuerpo común con el código de la regla de negocio en `code`")
                     .content(new Content().addMediaType("application/problem+json", new MediaType().schema(new Schema<>().$ref("#/components/schemas/Problema")))));
             return operacion;
@@ -54,8 +69,9 @@ public class ConfiguracionOpenApi {
                     .addProperty("type", new StringSchema()).addProperty("title", new StringSchema().description("Nombre del código de error"))
                     .addProperty("status", new Schema<Integer>().type("integer")).addProperty("detail", new StringSchema().description("Mensaje para mostrar al usuario"))
                     .addProperty("instance", new StringSchema()).addProperty("code", new StringSchema().description("Código estable de la regla de negocio"))
-                    .addProperty("errors", new ArraySchema().items(new ObjectSchema().addProperty("campo", new StringSchema()).addProperty("mensaje", new StringSchema()))
-                            .description("Detalle por campo en errores de validación")));
+                    .addProperty("errores", new ArraySchema().items(new ObjectSchema().addProperty("campo", new StringSchema()).addProperty("mensaje", new StringSchema()))
+                            .description("Detalle por campo en errores de validación")).addProperty("productoId", new Schema<Long>().type("integer").format("int64").description("STOCK_INSUFICIENTE: producto sin stock"))
+                    .addProperty("disponible", new Schema<java.math.BigDecimal>().type("number").description("STOCK_INSUFICIENTE: cantidad que sí hay en el local")));
         };
     }
 

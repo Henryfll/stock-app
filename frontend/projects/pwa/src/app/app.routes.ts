@@ -4,6 +4,7 @@ import {
   guardaDeBloqueo,
   guardaDeInvitado,
   guardaDePrimerIngreso,
+  exigirPermiso,
 } from './nucleo/guardas';
 
 /** Cada función se carga de forma diferida (sección 3.1). */
@@ -43,6 +44,12 @@ export const routes: Routes = [
     loadComponent: () => import('./funciones/panel/estructura').then((m) => m.Estructura),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'panel' },
+      {
+        path: 'vender',
+        canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
+        loadComponent: () => import('./funciones/venta/venta').then((m) => m.Venta),
+        title: 'Nueva venta',
+      },
       {
         path: 'panel',
         loadComponent: () => import('./funciones/panel/panel').then((m) => m.Panel),

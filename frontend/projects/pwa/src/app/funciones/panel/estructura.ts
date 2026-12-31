@@ -1,3 +1,4 @@
+import { PuedeDirective } from '../../nucleo/puede.directive';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -10,7 +11,7 @@ import { Sesion } from '../../nucleo/sesion';
 @Component({
   selector: 'app-estructura',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButton],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButton, PuedeDirective],
   template: `
     <header class="barra">
       <strong>Stock App</strong>
@@ -19,6 +20,7 @@ import { Sesion } from '../../nucleo/sesion';
     </header>
     <nav class="navegacion" aria-label="Principal">
       <a routerLink="/panel" routerLinkActive="activa">Panel</a>
+      <a *puede="'REGISTRAR_VENTAS'" routerLink="/vender" routerLinkActive="activa">Vender</a>
     </nav>
     <div class="contenido"><router-outlet /></div>
   `,

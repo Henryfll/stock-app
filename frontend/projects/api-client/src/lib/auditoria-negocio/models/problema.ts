@@ -14,13 +14,23 @@ export interface Problema {
   detail?: string;
 
   /**
+   * STOCK_INSUFICIENTE: cantidad que sí hay en el local
+   */
+  disponible?: any;
+
+  /**
    * Detalle por campo en errores de validación
    */
-  errors?: Array<{
+  errores?: Array<{
 'campo'?: string;
 'mensaje'?: string;
 }>;
   instance?: string;
+
+  /**
+   * STOCK_INSUFICIENTE: producto sin stock
+   */
+  productoId?: any;
   status?: any;
 
   /**

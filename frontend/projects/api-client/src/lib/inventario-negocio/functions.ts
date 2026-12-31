@@ -55,6 +55,8 @@ export type { CatalogoActivarCategoria$Params as CatalogoActivarCategoria$Params
 export { catalogoActivarCategoria as catalogoActivarCategoria } from './fn/catalogo/catalogo-activar-categoria';
 export type { CatalogoDesactivarCategoria$Params as CatalogoDesactivarCategoria$Params } from './fn/catalogo/catalogo-desactivar-categoria';
 export { catalogoDesactivarCategoria as catalogoDesactivarCategoria } from './fn/catalogo/catalogo-desactivar-categoria';
+export type { CatalogoFormasDePago$Params as CatalogoFormasDePago$Params } from './fn/catalogo/catalogo-formas-de-pago';
+export { catalogoFormasDePago as catalogoFormasDePago } from './fn/catalogo/catalogo-formas-de-pago';
 export type { CatalogoLocales$Params as CatalogoLocales$Params } from './fn/catalogo/catalogo-locales';
 export { catalogoLocales as catalogoLocales } from './fn/catalogo/catalogo-locales';
 export type { CatalogoCrearLocal$Params as CatalogoCrearLocal$Params } from './fn/catalogo/catalogo-crear-local';

@@ -129,6 +129,8 @@ class VentasIT extends BaseCatalogoIT {
         Respuesta r = venta(dueno(), local1(), lv(a, 2), lv(b, 2));
         assertThat(r.estado()).isEqualTo(409);
         assertThat(r.codigo()).isEqualTo("STOCK_INSUFICIENTE");
+        assertThat(r.cuerpo().get("productoId").asLong()).as("la app marca la línea afectada").isEqualTo(b);
+        assertThat(r.cuerpo().get("disponible").decimalValue()).as("y muestra lo que sí hay").isEqualByComparingTo("1");
         assertThat(saldo(a, local1())).isEqualByComparingTo("5");
         assertThat(saldo(b, local1())).isEqualByComparingTo("1");
         assertThat(jdbc.sql("SELECT count(*) FROM documento WHERE tipo = 'VENTA'").query(Long.class).single()).isZero();
@@ -318,5 +320,14 @@ class VentasIT extends BaseCatalogoIT {
         long p = producto(dueno(), "Con tarjeta", "5.00", 2);
         entrada(dueno(), local1(), linea(p, 5, "1.00"));
         assertThat(http.post("/api/v1/ventas", dueno(), Map.of("operacionId", op(), "localId", local1(), "formaPagoId", 7, "lineas", List.of(lv(p, 1)))).estado()).isEqualTo(201);
+    }
+
+    @Test
+    void laListaDeFormasDePagoSoloTraeLasActivas() {
+        var r = http.get("/api/v1/formas-pago", vendedor(local1()));
+        assertThat(r.estado()).isEqualTo(200);
+        assertThat(r.cuerpo().size()).isEqualTo(2);
+        assertThat(r.cuerpo().get(0).get("nombre").asString()).isEqualTo("Efectivo");
+        assertThat(http.get("/api/v1/formas-pago", null).estado()).isEqualTo(401);
     }
 }

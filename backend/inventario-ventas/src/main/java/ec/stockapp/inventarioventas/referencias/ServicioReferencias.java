@@ -71,6 +71,15 @@ public class ServicioReferencias {
         });
     }
 
+    public record FormaPago(long id, String nombre) {
+    }
+
+    /** Formas de pago activas del catálogo global (RF-61), para elegir al vender. */
+    @Transactional(readOnly = true)
+    public java.util.List<FormaPago> formasDePagoActivas() {
+        return jdbc.sql("SELECT id, nombre FROM forma_pago_ref WHERE activa ORDER BY id").query((rs, i) -> new FormaPago(rs.getLong(1), rs.getString(2))).list();
+    }
+
     public record ImpactoTarifa(long productos, long negocios, java.util.List<Long> negocioIds) {
     }
 

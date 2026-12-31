@@ -39,10 +39,18 @@ public class ControladorCatalogo {
 
     private final ServicioLocales locales;
     private final ServicioClasificaciones clasificaciones;
+    private final ec.stockapp.inventarioventas.referencias.ServicioReferencias referencias;
 
-    public ControladorCatalogo(ServicioLocales locales, ServicioClasificaciones clasificaciones) {
+    public ControladorCatalogo(ServicioLocales locales, ServicioClasificaciones clasificaciones, ec.stockapp.inventarioventas.referencias.ServicioReferencias referencias) {
+        this.referencias = referencias;
         this.locales = locales;
         this.clasificaciones = clasificaciones;
+    }
+
+    /** Formas de pago activas para elegir al vender; el catálogo lo administra la plataforma. */
+    @GetMapping("/formas-pago")
+    public List<ec.stockapp.inventarioventas.referencias.ServicioReferencias.FormaPago> formasDePago() {
+        return referencias.formasDePagoActivas();
     }
 
     // ---------- Locales ----------

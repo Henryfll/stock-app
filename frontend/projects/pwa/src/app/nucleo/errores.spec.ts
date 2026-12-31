@@ -11,7 +11,7 @@ describe('errores del API', () => {
         error: {
           code: 'VALIDACION',
           detail: 'Hay datos que corregir',
-          errors: [{ campo: 'nombre', mensaje: 'obligatorio' }],
+          errores: [{ campo: 'nombre', mensaje: 'obligatorio' }],
         },
       }),
     );

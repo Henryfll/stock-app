@@ -75,7 +75,10 @@
             "description" : "Mensaje para mostrar al usuario",
             "type" : "string"
           },
-          "errors" : {
+          "disponible" : {
+            "description" : "STOCK_INSUFICIENTE: cantidad que sí hay en el local"
+          },
+          "errores" : {
             "description" : "Detalle por campo en errores de validación",
             "items" : {
               "properties" : {
@@ -92,6 +95,10 @@
           },
           "instance" : {
             "type" : "string"
+          },
+          "productoId" : {
+            "description" : "STOCK_INSUFICIENTE: producto sin stock",
+            "format" : "int64"
           },
           "status" : { },
           "title" : {
@@ -145,7 +152,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Aviso"
                 }
@@ -173,7 +180,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Aviso"
                 }
@@ -201,7 +208,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SolicitudBaja"
                 }
@@ -227,7 +234,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SolicitudBaja"
                 }
@@ -263,7 +270,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SolicitudBaja"
                 }
@@ -291,7 +298,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/Exportacion"
@@ -320,7 +327,7 @@
         "responses" : {
           "202" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Exportacion"
                 }
@@ -357,7 +364,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Exportacion"
                 }
@@ -417,7 +424,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "format" : "byte",
                   "type" : "string"

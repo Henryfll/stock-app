@@ -28,7 +28,7 @@
           "detail": {
             "type": "string"
           },
-          "errors": {
+          "errores": {
             "items": {
               "properties": {
                 "campo": {

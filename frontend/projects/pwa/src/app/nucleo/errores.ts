@@ -8,6 +8,8 @@ export class ErrorApi extends Error {
     mensaje: string,
     readonly campos: { campo: string; mensaje: string }[] = [],
     readonly correlacion: string | null = null,
+    /** Propiedades extra del problema (por ejemplo `productoId` y `disponible` en STOCK_INSUFICIENTE). */
+    readonly datos: Record<string, unknown> = {},
   ) {
     super(mensaje);
   }
@@ -70,7 +72,7 @@ export function aErrorApi(e: HttpErrorResponse): ErrorApi {
   const cuerpo = e.error as {
     code?: string;
     detail?: string;
-    errors?: { campo: string; mensaje: string }[];
+    errores?: { campo: string; mensaje: string }[];
   } | null;
   const code =
     cuerpo && typeof cuerpo === 'object' && cuerpo.code
@@ -78,5 +80,12 @@ export function aErrorApi(e: HttpErrorResponse): ErrorApi {
       : e.status === 401
         ? 'NO_AUTENTICADO'
         : `HTTP_${e.status}`;
-  return new ErrorApi(code, e.status, cuerpo?.detail ?? '', cuerpo?.errors ?? [], correlacion);
+  return new ErrorApi(
+    code,
+    e.status,
+    cuerpo?.detail ?? '',
+    cuerpo?.errores ?? [],
+    correlacion,
+    cuerpo && typeof cuerpo === 'object' ? (cuerpo as Record<string, unknown>) : {},
+  );
 }
