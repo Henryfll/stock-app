@@ -20,6 +20,8 @@ import { Sesion } from '../../nucleo/sesion';
     </header>
     <nav class="navegacion" aria-label="Principal">
       <a routerLink="/panel" routerLinkActive="activa">Panel</a>
+      <a *puede="'VER_STOCK'" routerLink="/productos" routerLinkActive="activa">Productos</a>
+      <a *puede="'VER_STOCK'" routerLink="/stock" routerLinkActive="activa">Stock</a>
       <a *puede="'REGISTRAR_VENTAS'" routerLink="/vender" routerLinkActive="activa">Vender</a>
     </nav>
     <div class="contenido"><router-outlet /></div>

@@ -45,6 +45,32 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'panel' },
       {
+        path: 'productos',
+        canActivate: [exigirPermiso('VER_STOCK')],
+        loadComponent: () => import('./funciones/productos/lista').then((m) => m.Productos),
+        title: 'Productos',
+      },
+      {
+        path: 'productos/nuevo',
+        canActivate: [exigirPermiso('GESTIONAR_PRODUCTOS')],
+        loadComponent: () =>
+          import('./funciones/productos/formulario').then((m) => m.ProductoFormulario),
+        title: 'Nuevo producto',
+      },
+      {
+        path: 'productos/:id',
+        canActivate: [exigirPermiso('GESTIONAR_PRODUCTOS')],
+        loadComponent: () =>
+          import('./funciones/productos/formulario').then((m) => m.ProductoFormulario),
+        title: 'Editar producto',
+      },
+      {
+        path: 'stock',
+        canActivate: [exigirPermiso('VER_STOCK')],
+        loadComponent: () => import('./funciones/stock/stock').then((m) => m.Stock),
+        title: 'Stock',
+      },
+      {
         path: 'vender',
         canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
         loadComponent: () => import('./funciones/venta/venta').then((m) => m.Venta),
