@@ -85,6 +85,18 @@ export const routes: Routes = [
         title: 'Dar de baja',
       },
       {
+        path: 'ventas',
+        canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
+        loadComponent: () => import('./funciones/historial/lista').then((m) => m.Historial),
+        title: 'Ventas',
+      },
+      {
+        path: 'ventas/:id',
+        canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
+        loadComponent: () => import('./funciones/historial/detalle').then((m) => m.VentaDetalle),
+        title: 'Venta',
+      },
+      {
         path: 'vender',
         canActivate: [exigirPermiso('REGISTRAR_VENTAS')],
         loadComponent: () => import('./funciones/venta/venta').then((m) => m.Venta),
